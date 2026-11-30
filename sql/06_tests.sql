@@ -27,6 +27,18 @@ VALUES (1, 1, 'Test', 25.00, 'stolen', 'new');
 INSERT INTO items (seller_id, category_id, title, price, status, condition)
 VALUES (1, 1, 'Test', 25.00, 'available', 'so so bad');
 
+-- prekė užrezervuota, bet nėra userio, kuris tą prekę užrezervavo
+INSERT INTO items (seller_id, category_id, title, price, status, condition, reserved_by)
+VALUES (1, 1, 'Test', 25.00, 'reserved', 'new', NULL);
+
+-- prekės būsena available, bet yra useris, kuris tą prekę užrezervavo
+INSERT INTO items (seller_id, category_id, title, price, status, condition, reserved_by)
+VALUES (1, 1, 'Test', 25.00, 'available', 'new', 4);
+
+-- prekė užrezervuota jos pardavėjui
+INSERT INTO items (seller_id, category_id, title, price, status, condition, reserved_by)
+VALUES (1, 1, 'Test', 25.00, 'reserved', 'new', 1);
+
 -- neigiama užsakymo suma
 INSERT INTO orders (buyer_id, shipping_method_id, created_at, total_amount)
 VALUES (1, 2, '2026-11-20 14:30', -1.00);
