@@ -14,3 +14,6 @@ DROP TABLE IF EXISTS users;
 DROP VIEW IF EXISTS v_active_listings;
 DROP VIEW IF EXISTS v_seller_ratings;
 DROP MATERIALIZED VIEW IF EXISTS mv_category_stats;
+
+DROP TRIGGER IF EXISTS trg_no_self_purchase ON order_items;
+DROP FUNCTION IF EXISTS check_user_does_not_buy_from_themselves();
