@@ -100,12 +100,52 @@ ROLLBACK;
 INSERT INTO users (user_id, username, email, city, street, postal_code)
 VALUES (100,'kazkas', 'kebabababas@gmail.com', 'Vilnius', 'Gatvė 1', 'LT-01100');
 
-
 -- CASCADE: ištrynus prekę, automatiškai dingsta jos nuotraukos ir favorites įrašai
 BEGIN;
-SELECT * FROM item_images WHERE item_id = 7;
-SELECT * FROM favorites   WHERE item_id = 7;
-DELETE FROM items WHERE item_id = 7;
-SELECT * FROM item_images WHERE item_id = 7;
-SELECT * FROM favorites   WHERE item_id = 7;
+SELECT * FROM item_images WHERE item_id = 5;
+SELECT * FROM favorites   WHERE item_id = 5;
+DELETE FROM items WHERE item_id = 5;
+SELECT * FROM item_images WHERE item_id = 5;
+SELECT * FROM favorites   WHERE item_id = 5;
+ROLLBACK;
+
+
+-- Trigeriu testai
+
+-- pardavėjas perka savo prekę
+INSERT INTO order_items (order_id, item_id, sold_price)
+VALUES (3, 5, 75.00);
+
+-- kitas vartotojas perka prekę
+BEGIN;
+INSERT INTO order_items (order_id, item_id, sold_price)
+VALUES (1, 5, 75.00);
+ROLLBACK;
+
+-- zmogus perka preke, kuri yra rezervuota kito zmogaus
+INSERT INTO order_items (order_id, item_id, sold_price)
+VALUES (1, 6, 75.00);
+
+-- zmogus perka prekę, kuri yra jo paties rezervuota
+BEGIN;
+SELECT item_id, status, reserved_by
+FROM items
+WHERE item_id = 6;
+INSERT INTO order_items (order_id, item_id, sold_price)
+VALUES (2, 6, 75.00);
+SELECT item_id, status, reserved_by
+FROM items
+WHERE item_id = 6;
+ROLLBACK;
+
+-- zmogus perka prekę, kuri niekieno nerezervuota
+BEGIN;
+SELECT item_id, status, reserved_by
+FROM items
+WHERE item_id = 7;
+INSERT INTO order_items (order_id, item_id, sold_price)
+VALUES (2, 7, 75.00);
+SELECT item_id, status, reserved_by
+FROM items
+WHERE item_id = 7;
 ROLLBACK;

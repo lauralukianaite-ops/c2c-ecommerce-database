@@ -25,3 +25,41 @@ CREATE TRIGGER trg_no_self_purchase
 BEFORE INSERT OR UPDATE ON order_items
 FOR EACH ROW
 EXECUTE FUNCTION check_user_does_not_buy_from_themselves();
+
+
+CREATE OR REPLACE FUNCTION check_item_status_and_if_available_change_to_sold()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_status VARCHAR(20);
+    v_reserved_by INT;
+    v_buyer_id INT;
+BEGIN
+    SELECT status, reserved_by INTO v_status, v_reserved_by
+    FROM items
+    WHERE item_id = NEW.item_id;
+
+    SELECT buyer_id INTO v_buyer_id
+    FROM orders
+    WHERE order_id = NEW.order_id;
+
+    IF v_status = 'sold' THEN
+        RAISE EXCEPTION 'Item % is already sold', NEW.item_id;
+    END IF;
+
+    IF v_status = 'reserved' AND v_reserved_by <> v_buyer_id THEN
+        RAISE EXCEPTION 'Item % reserved for another user', NEW.item_id;
+    END IF;
+
+    UPDATE items
+    SET status = 'sold', reserved_by = NULL
+    WHERE item_id = NEW.item_id;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_cannot_buy_already_sold_item
+BEFORE INSERT ON order_items
+FOR EACH ROW
+EXECUTE FUNCTION check_item_status_and_if_available_change_to_sold();
+
