@@ -16,15 +16,15 @@ INSERT INTO shipping_methods (name, price) VALUES
     ('Omniva parcel machine',     3.49),   -- id 2
     ('Pickup in person',          0.00);   -- id 3
 
-INSERT INTO items (seller_id, category_id, title, price, status, condition) VALUES
-    (1, 1, 'iPhone 12 128GB',              350.00, 'sold',      'good'),      -- id 1
-    (1, 1, 'Sony WH-1000XM4 headphones',   150.00, 'sold',      'like-new'),  -- id 2
-    (1, 3, 'Clean Code - Robert C. Martin', 20.00, 'sold',      'good'),      -- id 3
-    (2, 2, 'Levi''s 501 jeans',             35.00, 'sold',      'good'),      -- id 4
-    (2, 2, 'Zara winter jacket',            45.00, 'available', 'new'),       -- id 5
-    (2, 3, 'Harry Potter book set',         60.00, 'reserved',  'fair'),      -- id 6
-    (2, 1, 'Kindle Paperwhite',             70.00, 'available', 'like-new'),  -- id 7
-    (2, 3, 'How to bake a pie',             10.00, 'sold', 'like-new');  -- id 8
+INSERT INTO items (seller_id, category_id, title, price, status, condition, reserved_by) VALUES
+    (1, 1, 'iPhone 12 128GB',              350.00, 'sold',      'good',     NULL),      -- id 1
+    (1, 1, 'Sony WH-1000XM4 headphones',   150.00, 'sold',      'like-new', NULL),      -- id 2
+    (1, 3, 'Clean Code - Robert C. Martin', 20.00, 'sold',      'good',     NULL),      -- id 3
+    (2, 2, 'Levi''s 501 jeans',             35.00, 'sold',      'good',     NULL),      -- id 4
+    (2, 2, 'Zara winter jacket',            45.00, 'available', 'new',      NULL),      -- id 5
+    (2, 3, 'Harry Potter book set',         60.00, 'reserved',  'fair',     4),         -- id 6
+    (2, 1, 'Kindle Paperwhite',             70.00, 'available', 'like-new', NULL),      -- id 7
+    (2, 3, 'How to bake a pie',             10.00, 'sold',      'like-new', NULL);      -- id 8
 
 INSERT INTO item_images (item_id, image_url) VALUES
     (1, 'https://img.example.com/items/1_front.jpg'),

@@ -29,9 +29,12 @@ CREATE TABLE items (
     price               NUMERIC(10,2) NOT NULL,
     status              VARCHAR(20) NOT NULL DEFAULT 'available',
     condition           VARCHAR(20) NOT NULL,
+    reserved_by         INT REFERENCES users(user_id) ON DELETE RESTRICT,
     CONSTRAINT chk_item_price CHECK (price > 0),
     CONSTRAINT chk_item_status CHECK (status IN ('available','reserved','sold')),
-    CONSTRAINT chk_item_condition CHECK (condition IN ('new','like-new','good','fair'))
+    CONSTRAINT chk_item_condition CHECK (condition IN ('new','like-new','good','fair')),
+    CONSTRAINT chk_reserved_consistency CHECK ((status = 'reserved') = (reserved_by IS NOT NULL)),
+    CONSTRAINT chk_not_reserved_by_seller CHECK (reserved_by <> seller_id)
 );
 
 CREATE TABLE item_images (
