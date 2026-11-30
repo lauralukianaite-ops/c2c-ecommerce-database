@@ -23,7 +23,8 @@ INSERT INTO items (seller_id, category_id, title, price, status, condition) VALU
     (2, 2, 'Levi''s 501 jeans',             35.00, 'sold',      'good'),      -- id 4
     (2, 2, 'Zara winter jacket',            45.00, 'available', 'new'),       -- id 5
     (2, 3, 'Harry Potter book set',         60.00, 'reserved',  'fair'),      -- id 6
-    (2, 1, 'Kindle Paperwhite',             70.00, 'available', 'like-new');  -- id 7
+    (2, 1, 'Kindle Paperwhite',             70.00, 'available', 'like-new'),  -- id 7
+    (2, 3, 'How to bake a pie',             10.00, 'sold', 'like-new');  -- id 8
 
 INSERT INTO item_images (item_id, image_url) VALUES
     (1, 'https://img.example.com/items/1_front.jpg'),
@@ -43,13 +44,15 @@ INSERT INTO favorites (user_id, item_id) VALUES
 INSERT INTO orders (buyer_id, shipping_method_id, created_at, total_amount) VALUES
     (3, 1, '2026-11-20 14:30', 492.99),   -- id 1: 340.00 + 150.00 + 2.99
     (4, 2, '2026-11-22 09:15',  38.49),   -- id 2: 35.00 + 3.49
-    (2, 3, '2026-11-25 18:00',  18.00);   -- id 3: 18.00 + 0.00
+    (2, 3, '2026-11-25 18:00',  18.00),   -- id 3: 18.00 + 0.00
+    (4, 1, '2026-11-25 21:00', 12.99);    -- id 4: 10.00 + 2.99
 
 INSERT INTO order_items (order_id, item_id, sold_price) VALUES
     (1, 1, 340.00),   -- iPhone nusiderejo
     (1, 2, 150.00),   -- užsakymas 1 turi 2 prekes
     (2, 4,  35.00),
-    (3, 3,  18.00);   -- ana perka iš jono
+    (3, 3,  18.00),   -- ana perka iš jono
+    (4, 8,  10.00);
 
 INSERT INTO reviews (order_id, rating, comment) VALUES
     (1, 5, 'Fast shipping, everything as described'),

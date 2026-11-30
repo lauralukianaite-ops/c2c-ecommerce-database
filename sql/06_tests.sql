@@ -1,0 +1,99 @@
+-- CHECK testai (visi turi grąžinti ERROR)
+
+-- email be @
+INSERT INTO users (username, email, city, street, postal_code)
+VALUES ('blogas_pastas_1', 'jonas_be_etos.com', 'Vilnius', 'Gatvė 1', 'LT-01100');
+
+-- per trumpas domenas
+INSERT INTO users (username, email, city, street, postal_code)
+VALUES ('blogas_pastas_2', 'jonas@d.lt', 'Vilnius', 'Gatvė 1', 'LT-01100');
+
+-- email be taško po @
+INSERT INTO users (username, email, city, street, postal_code)
+VALUES ('blogas_pastas_3', 'jonas@com', 'Vilnius', 'Gatvė 1', 'LT-01100');
+
+-- neigiama pristatymo kaina
+INSERT INTO shipping_methods (name, price) VALUES ('Neigiamas siuntimas', -2.30);
+
+-- prekės kaina 0
+INSERT INTO items (seller_id, category_id, title, price, status, condition)
+VALUES (1, 1, 'Nemokamas dviratis', 0.00, 'available', 'good');
+
+-- neleistina būsena
+INSERT INTO items (seller_id, category_id, title, price, status, condition)
+VALUES (1, 1, 'Test', 25.00, 'stolen', 'new');
+
+-- neleistina būklė
+INSERT INTO items (seller_id, category_id, title, price, status, condition)
+VALUES (1, 1, 'Test', 25.00, 'available', 'so so bad');
+
+-- neigiama užsakymo suma
+INSERT INTO orders (buyer_id, shipping_method_id, created_at, total_amount)
+VALUES (1, 2, '2026-11-20 14:30', -1.00);
+
+-- pardavimo kaina 0
+INSERT INTO order_items (order_id, item_id, sold_price) VALUES (4, 5, 0.00);
+
+-- reitingas už ribų (6 ir 0)
+INSERT INTO reviews (order_id, rating, comment) VALUES (4, 6, 'Per gerai');
+INSERT INTO reviews (order_id, rating, comment) VALUES (4, 0, 'Per blogai');
+
+
+-- UNIQUE testai
+
+-- username jau užimtas
+INSERT INTO users (username, email, city, street, postal_code)
+VALUES ('jonas_j', 'naujas@gmail.com', 'Vilnius', 'Gatvė 1', 'LT-01100');
+
+-- email jau užimtas
+INSERT INTO users (username, email, city, street, postal_code)
+VALUES ('kazkas', 'jonukas@gmail.com', 'Vilnius', 'Gatvė 1', 'LT-01100');
+
+-- ta pati prekė parduodama antrą kartą
+INSERT INTO order_items (order_id, item_id, sold_price)
+VALUES (2, 1, 340.00);
+
+-- užsakymui rašomas antras atsiliepimas
+INSERT INTO reviews (order_id, rating, comment) 
+VALUES (1, 1, 'I changed my mind, this item is the worst thing I ever bought, i need a refund ASAP!!!');
+
+
+-- FK testai
+
+-- neegzistuojantis pardavėjas
+INSERT INTO items (seller_id, category_id, title, price, status, condition) 
+VALUES (999, 1, 'kazkas', 2.49, 'available', 'new');
+
+-- trinamas vartotojas, kuris turi užsakymą (orders.buyer_id ON DELETE RESTRICT)
+BEGIN;
+DELETE FROM users WHERE user_id = 3;
+ROLLBACK;
+
+-- trinama kategorija, kurioje yra prekių
+BEGIN;
+DELETE FROM categories WHERE category_id = 1;
+ROLLBACK;
+
+
+-- DEFAULT, IDENTITY, CASCADE
+
+-- DEFAULT: registration_date neįvedama, DB įrašo šiandienos datą
+BEGIN;
+INSERT INTO users (username, email, city, street, postal_code) 
+VALUES ('naujas', 'naujas@gmail.com', 'Vilnius', 'Gatvė 1', 'LT-01100');     -- be registration_date
+SELECT username, registration_date FROM users WHERE username = 'naujas';
+ROLLBACK;
+
+-- įterpiamas vartotojas ir jam suteikiamas ID
+INSERT INTO users (user_id, username, email, city, street, postal_code)
+VALUES (100,'kazkas', 'kebabababas@gmail.com', 'Vilnius', 'Gatvė 1', 'LT-01100');
+
+
+-- CASCADE: ištrynus prekę, automatiškai dingsta jos nuotraukos ir favorites įrašai
+BEGIN;
+SELECT * FROM item_images WHERE item_id = 7;
+SELECT * FROM favorites   WHERE item_id = 7;
+DELETE FROM items WHERE item_id = 7;
+SELECT * FROM item_images WHERE item_id = 7;
+SELECT * FROM favorites   WHERE item_id = 7;
+ROLLBACK;
