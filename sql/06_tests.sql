@@ -126,6 +126,13 @@ ROLLBACK;
 INSERT INTO order_items (order_id, item_id, sold_price)
 VALUES (1, 6, 75.00);
 
+-- bandoma pakeisti prekes id
+BEGIN;
+UPDATE order_items
+SET item_id = 7
+WHERE order_id = 4;
+ROLLBACK;
+
 -- zmogus perka prekę, kuri yra jo paties rezervuota
 BEGIN;
 SELECT item_id, status, reserved_by

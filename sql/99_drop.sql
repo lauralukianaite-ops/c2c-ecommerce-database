@@ -1,8 +1,10 @@
 DROP TRIGGER IF EXISTS trg_no_self_purchase ON order_items;
 DROP TRIGGER IF EXISTS trg_cannot_buy_already_sold_item ON order_items;
+DROP TRIGGER IF EXISTS trg_no_item_change ON order_items;
 
 DROP FUNCTION IF EXISTS check_user_does_not_buy_from_themselves();
 DROP FUNCTION IF EXISTS check_item_status_and_if_available_change_to_sold();
+DROP FUNCTION IF EXISTS prevent_item_change_in_order();
 
 DROP VIEW IF EXISTS v_active_listings;
 DROP VIEW IF EXISTS v_seller_ratings;
