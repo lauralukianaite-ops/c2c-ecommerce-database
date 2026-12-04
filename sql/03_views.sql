@@ -18,13 +18,15 @@ CREATE VIEW v_seller_ratings AS
 SELECT
     u.user_id,
     u.username AS seller_username,
-    COUNT(DISTINCT r.review_id) AS total_reviews,
-    ROUND(AVG(r.rating),2) AS average_rating
+    COUNT(sr.review_id) AS total_reviews,
+    ROUND(AVG(sr.rating), 2) AS average_rating
 FROM users u
-JOIN items i ON u.user_id = i.seller_id
-JOIN order_items oi ON i.item_id = oi.item_id
-JOIN orders o ON oi.order_id = o.order_id
-JOIN reviews r ON o.order_id = r.order_id
+JOIN (
+    SELECT DISTINCT i.seller_id, r.review_id, r.rating
+    FROM items i
+    JOIN order_items oi ON i.item_id = oi.item_id
+    JOIN reviews r ON oi.order_id = r.order_id
+) sr ON u.user_id = sr.seller_id
 GROUP BY u.user_id, u.username;
 
 
@@ -36,5 +38,3 @@ SELECT
 FROM categories c
 LEFT JOIN items i ON c.category_id = i.category_id AND i.status = 'available'
 GROUP BY c.category_id, category_name;
-
-REFRESH MATERIALIZED VIEW mv_category_stats;

@@ -126,6 +126,18 @@ ROLLBACK;
 INSERT INTO order_items (order_id, item_id, sold_price)
 VALUES (1, 6, 75.00);
 
+-- bandoma pakeisti prekes id
+BEGIN;
+UPDATE order_items
+SET item_id = 7
+WHERE order_id = 4;
+ROLLBACK;
+
+-- dedama preke i savo savininko orderi
+UPDATE order_items
+SET order_id = 3
+WHERE item_id = 4;
+
 -- zmogus perka prekę, kuri yra jo paties rezervuota
 BEGIN;
 SELECT item_id, status, reserved_by
@@ -148,4 +160,19 @@ VALUES (2, 7, 75.00);
 SELECT item_id, status, reserved_by
 FROM items
 WHERE item_id = 7;
+ROLLBACK;
+
+BEGIN;
+UPDATE users
+SET user_id = 7
+WHERE user_id = 1;
+ROLLBACK;
+
+-- kiekvienas atsiliepimas skaičiuojamas vieną kartą
+BEGIN;
+INSERT INTO order_items (order_id, item_id, sold_price) 
+VALUES (2, 7, 70.00);  
+INSERT INTO order_items (order_id, item_id, sold_price)
+VALUES (1, 5, 45.00);
+SELECT * FROM v_seller_ratings WHERE user_id = 2;
 ROLLBACK;

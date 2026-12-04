@@ -57,3 +57,5 @@ INSERT INTO order_items (order_id, item_id, sold_price) VALUES
 INSERT INTO reviews (order_id, rating, comment) VALUES
     (1, 5, 'Fast shipping, everything as described'),
     (2, 4, 'Good jeans, color slightly different than in photos');
+
+REFRESH MATERIALIZED VIEW mv_category_stats;
