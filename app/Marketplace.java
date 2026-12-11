@@ -6,7 +6,6 @@ import java.sql.Statement;
 
 public class Marketplace {
 
-    /********************************************************/
     public static void loadDriver()
     {
        try {
@@ -18,7 +17,8 @@ public class Marketplace {
           System.exit(1);
        }
     }
-    /********************************************************/
+
+
     public static Connection getConnection() {
        Connection postGresConn = null;
        try {
@@ -31,22 +31,19 @@ public class Marketplace {
           return null ;
        }
        System.out.println("Successfully connected to Postgres Database");
-
        return postGresConn ;
     }
-    /********************************************************/
+
+
     public static int countItems(Connection postGresConn)
     {
       int numberOfItems = -1 ;
-
       if(postGresConn == null) {
         System.out.println("We should never get here.");
         return numberOfItems ;
       }
-
       Statement statement = null ;
       ResultSet result = null ;
-
       try{
         statement = postGresConn.createStatement();
         result = statement.executeQuery("SELECT COUNT(*) FROM items");
@@ -57,7 +54,6 @@ public class Marketplace {
         System.out.println("SQL Error!");
         ex.printStackTrace();
       }
-
       finally {
         try {
           if(null != result)
@@ -70,10 +66,10 @@ public class Marketplace {
           ex.printStackTrace();
         }
       }
-
       return numberOfItems ;
     }
-    /********************************************************/
+
+
     public static void main(String[] args)
     {
       loadDriver();
@@ -92,5 +88,4 @@ public class Marketplace {
         }
       }
     }
-    /********************************************************/
 }
