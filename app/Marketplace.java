@@ -1,8 +1,7 @@
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
+import java.util.Scanner;
 
 public class Marketplace {
 
@@ -34,58 +33,60 @@ public class Marketplace {
        return postGresConn ;
     }
 
-
-    public static int countItems(Connection postGresConn)
-    {
-      int numberOfItems = -1 ;
-      if(postGresConn == null) {
-        System.out.println("We should never get here.");
-        return numberOfItems ;
-      }
-      Statement statement = null ;
-      ResultSet result = null ;
-      try{
-        statement = postGresConn.createStatement();
-        result = statement.executeQuery("SELECT COUNT(*) FROM items");
-        result.next();
-        numberOfItems = result.getInt(1);
-      }
-      catch(SQLException ex) {
-        System.out.println("SQL Error!");
-        ex.printStackTrace();
-      }
-      finally {
-        try {
-          if(result != null)
-            result.close() ;
-          if(statement != null)
-            statement.close() ;
-        }
-        catch (SQLException ex) {
-          System.out.println("Unexpected SQL Error!");
-          ex.printStackTrace();
-        }
-      }
-      return numberOfItems ;
+    private static void printMenu(){
+        System.out.println("=================MENU=================");
+        System.out.println("1. Search for items by category.");
+        System.out.println("2. Upload a new item for sale.");
+        System.out.println("3. Change price on an upladed item.");
+        System.out.println("4. Buy item.");
+        System.out.println("5. Cancel order.");
+        System.out.println("0. Exit.");
     }
-
 
     public static void main(String[] args)
     {
       loadDriver();
       Connection connection = getConnection();
-      if(connection != null) {
-        int numberOfItems = countItems(connection);
-        System.out.println("Number of items: " + numberOfItems);
+      if(connection == null) {
+        return;
       }
-      if(connection != null) {
-        try {
-          connection.close();
+      
+      Scanner scanner = new Scanner(System.in);
+      boolean running = true;
+
+      while(running){
+        printMenu();
+        System.out.print("Choose: ");
+        String choice = scanner.nextLine().trim();
+        
+        switch(choice){
+          case "0":
+            running = false;
+            break;
+          case "1":
+            System.out.println("Not implemented yet");
+            break;
+          case "2":
+            System.out.println("Not implemented yet");
+            break;
+          case "3":
+            System.out.println("Not implemented yet");
+            break;
+          case "4":
+            System.out.println("Not implemented yet");
+            break;
+          case "5":
+            System.out.println("Not implemented yet");
+            break;
+          default:
+            System.out.println("Wrong selection");
         }
-        catch (SQLException ex) {
-          System.out.println("Cannot close connection!");
-          ex.printStackTrace();
-        }
+      }
+      try {
+        connection.close(); 
+      } catch (SQLException ex) {
+        System.out.println("Cannot close connection");
+        ex.printStackTrace();
       }
     }
 }
