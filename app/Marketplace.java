@@ -56,9 +56,9 @@ public class Marketplace {
       }
       finally {
         try {
-          if(null != result)
+          if(result != null)
             result.close() ;
-          if(null != statement)
+          if(statement != null)
             statement.close() ;
         }
         catch (SQLException ex) {
@@ -74,7 +74,7 @@ public class Marketplace {
     {
       loadDriver();
       Connection connection = getConnection();
-      if(null != connection) {
+      if(connection != null) {
         int numberOfItems = countItems(connection);
         System.out.println("Number of items: " + numberOfItems);
       }
