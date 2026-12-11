@@ -4,7 +4,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
-public class Sample1 {
+public class Marketplace {
 
     /********************************************************/
     public static void loadDriver()
