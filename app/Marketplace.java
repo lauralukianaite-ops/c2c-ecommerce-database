@@ -71,7 +71,7 @@ public class Marketplace {
           updateItemPrice(connection, scanner);
           break;
         case "4":
-          System.out.println("Not implemented yet");
+          buyItem(connection, scanner);
           break;
         case "5":
           System.out.println("Not implemented yet");
@@ -223,7 +223,7 @@ public class Marketplace {
     String sql = "SELECT i.item_id, i.title, i.price, i.status, u.username AS seller "
         + "FROM items i "
         + "JOIN users u ON i.seller_id = u.user_id "
-        + "WHERE i.status = 'available' "
+        + "WHERE i.status <> 'sold' "
         + "ORDER BY i.price";
 
     try (PreparedStatement statement = connection.prepareStatement(sql);
@@ -276,6 +276,109 @@ public class Marketplace {
       }
     } catch (SQLException ex) {
       System.out.println("Error: " + ex.getMessage());
+    }
+  }
+
+  // ===========4===========
+  private static void printShippingMethods(Connection connection) {
+    String sql = "SELECT shipping_method_id, name, price FROM shipping_methods ORDER BY shipping_method_id";
+
+    try (PreparedStatement statement = connection.prepareStatement(sql);
+        ResultSet result = statement.executeQuery()) {
+      boolean found = false;
+      while (result.next()) {
+        found = true;
+        int id = result.getInt("shipping_method_id");
+        String name = result.getString("name");
+        BigDecimal price = result.getBigDecimal("price");
+        System.out.println(id + " | " + name + " | " + price);
+      }
+      if (!found)
+        System.out.println("Shipping methods not found.");
+    } catch (SQLException ex) {
+      System.out.println("Error: " + ex.getMessage());
+    }
+  }
+
+  public static void buyItem(Connection connection, Scanner scanner) {
+    int buyerId;
+    int itemId;
+    int shippingId;
+
+    try {
+      printUsers(connection);
+      System.out.print("Enter buyer ID: ");
+      buyerId = Integer.parseInt(scanner.nextLine().trim());
+
+      printItemsForSale(connection);
+      System.out.print("Enter item ID: ");
+      itemId = Integer.parseInt(scanner.nextLine().trim());
+
+      printShippingMethods(connection);
+      System.out.print("Shipping method ID: ");
+      shippingId = Integer.parseInt(scanner.nextLine().trim());
+
+    } catch (NumberFormatException ex) {
+      System.out.println("Invalid number.");
+      return;
+    }
+
+    String insertOrder = "INSERT INTO orders (buyer_id, shipping_method_id) VALUES (?, ?) RETURNING order_id";
+    String insertItem = "INSERT INTO order_items (order_id, item_id, sold_price) SELECT ?, item_id, price FROM items WHERE item_id = ?";
+    String updateTotal = "UPDATE orders SET total_amount = "
+        + "(SELECT SUM(sold_price) FROM order_items WHERE order_id = ?) "
+        + "+ (SELECT price FROM shipping_methods s WHERE s.shipping_method_id = orders.shipping_method_id) "
+        + "WHERE order_id = ?";
+
+    try {
+      connection.setAutoCommit(false);
+
+      // Create order and get its id
+      int orderId;
+      try (PreparedStatement statement = connection.prepareStatement(insertOrder)) {
+        statement.setInt(1, buyerId);
+        statement.setInt(2, shippingId);
+        try (ResultSet result = statement.executeQuery()) {
+          result.next();
+          orderId = result.getInt("order_id");
+        }
+      }
+
+      // Insert item into the order
+      try (PreparedStatement statement = connection.prepareStatement(insertItem)) {
+        statement.setInt(1, orderId);
+        statement.setInt(2, itemId);
+        int rows = statement.executeUpdate();
+        if (rows == 0) {
+          connection.rollback();
+          System.out.println("Item not found.");
+          return;
+        }
+      }
+
+      // Recalculate total order price
+      try (PreparedStatement statement = connection.prepareStatement(updateTotal)) {
+        statement.setInt(1, orderId);
+        statement.setInt(2, orderId);
+        statement.executeUpdate();
+      }
+
+      connection.commit();
+      System.out.println("Order created. Order ID: " + orderId);
+
+    } catch (SQLException ex) {
+      try {
+        connection.rollback();
+      } catch (SQLException rollbackEx) {
+        System.out.println("Rollback failed: " + rollbackEx.getMessage());
+      }
+      System.out.println("Purchase failed: " + ex.getMessage());
+    } finally {
+      try {
+        connection.setAutoCommit(true);
+      } catch (SQLException ex) {
+        System.out.println("Error: " + ex.getMessage());
+      }
     }
   }
 }
