@@ -74,7 +74,7 @@ public class Marketplace {
           buyItem(connection, scanner);
           break;
         case "5":
-          System.out.println("Not implemented yet");
+          cancelOrder(connection, scanner);
           break;
         default:
           System.out.println("Wrong selection");
@@ -373,6 +373,85 @@ public class Marketplace {
         System.out.println("Rollback failed: " + rollbackEx.getMessage());
       }
       System.out.println("Purchase failed: " + ex.getMessage());
+    } finally {
+      try {
+        connection.setAutoCommit(true);
+      } catch (SQLException ex) {
+        System.out.println("Error: " + ex.getMessage());
+      }
+    }
+  }
+
+  // ===========5===========
+  private static void printOrders(Connection connection) {
+    String sql = "SELECT o.order_id, u.username AS buyer, o.created_at, o.total_amount "
+        + "FROM orders o "
+        + "JOIN users u ON o.buyer_id = u.user_id "
+        + "ORDER BY o.order_id";
+
+    try (PreparedStatement statement = connection.prepareStatement(sql);
+        ResultSet result = statement.executeQuery()) {
+      boolean found = false;
+      while (result.next()) {
+        found = true;
+        int id = result.getInt("order_id");
+        String buyer = result.getString("buyer");
+        String price = result.getString("created_at");
+        BigDecimal total = result.getBigDecimal("total_amount");
+        System.out.println(id + " | buyer: " + buyer + " | " + price + " | " + total);
+      }
+      if (!found)
+        System.out.println("Orders not found.");
+    } catch (SQLException ex) {
+      System.out.println("Error: " + ex.getMessage());
+    }
+  }
+
+  public static void cancelOrder(Connection connection, Scanner scanner) {
+    int orderId;
+
+    try {
+      printOrders(connection);
+      System.out.print("Enter order ID: ");
+      orderId = Integer.parseInt(scanner.nextLine().trim());
+    } catch (NumberFormatException ex) {
+      System.out.println("Invalid number.");
+      return;
+    }
+
+    String releaseItems = "UPDATE items SET status = 'available' WHERE item_id IN (SELECT item_id FROM order_items WHERE order_id = ?)";
+    String deleteOrder = "DELETE FROM orders WHERE order_id = ?";
+
+    try {
+      connection.setAutoCommit(false);
+
+      // Bring items back to 'available'
+      try (PreparedStatement statement = connection.prepareStatement(releaseItems)) {
+        statement.setInt(1, orderId);
+        statement.executeUpdate();
+      }
+
+      // Delete order
+      try (PreparedStatement statement = connection.prepareStatement(deleteOrder)) {
+        statement.setInt(1, orderId);
+        int rows = statement.executeUpdate();
+        if (rows == 0) {
+          connection.rollback();
+          System.out.println("Order not found.");
+          return;
+        }
+      }
+
+      connection.commit();
+      System.out.println("Order " + orderId + " cancelled. Items are available again.");
+
+    } catch (SQLException ex) {
+      try {
+        connection.rollback();
+      } catch (SQLException rollbackEx) {
+        System.out.println("Rollback failed: " + rollbackEx.getMessage());
+      }
+      System.out.println("Cancel failed: " + ex.getMessage());
     } finally {
       try {
         connection.setAutoCommit(true);
