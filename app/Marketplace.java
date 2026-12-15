@@ -68,7 +68,7 @@ public class Marketplace {
           uploadNewItemForSale(connection, scanner);
           break;
         case "3":
-          System.out.println("Not implemented yet");
+          updateItemPrice(connection, scanner);
           break;
         case "4":
           System.out.println("Not implemented yet");
@@ -212,6 +212,67 @@ public class Marketplace {
         result.next();
         int newId = result.getInt("item_id");
         System.out.println("Item uploaded. New item ID: " + newId);
+      }
+    } catch (SQLException ex) {
+      System.out.println("Error: " + ex.getMessage());
+    }
+  }
+
+  // ===========3===========
+  private static void printItemsForSale(Connection connection) {
+    String sql = "SELECT i.item_id, i.title, i.price, i.status, u.username AS seller "
+        + "FROM items i "
+        + "JOIN users u ON i.seller_id = u.user_id "
+        + "WHERE i.status = 'available' "
+        + "ORDER BY i.price";
+
+    try (PreparedStatement statement = connection.prepareStatement(sql);
+        ResultSet result = statement.executeQuery()) {
+      boolean found = false;
+      while (result.next()) {
+        found = true;
+        int id = result.getInt("item_id");
+        String title = result.getString("title");
+        BigDecimal price = result.getBigDecimal("price");
+        String seller = result.getString("seller");
+        String status = result.getString("status");
+        System.out.println(id + " | " + title + " | " + price + " | " + status + " | seller: " + seller);
+      }
+      if (!found)
+        System.out.println("Items not found.");
+    } catch (SQLException ex) {
+      System.out.println("Error: " + ex.getMessage());
+    }
+  }
+
+  public static void updateItemPrice(Connection connection, Scanner scanner) {
+    int itemId;
+    BigDecimal newPrice;
+
+    try {
+      printItemsForSale(connection);
+      System.out.print("Enter item ID: ");
+      itemId = Integer.parseInt(scanner.nextLine().trim());
+
+      System.out.print("New price: ");
+      newPrice = new BigDecimal(scanner.nextLine().trim());
+
+    } catch (NumberFormatException ex) {
+      System.out.println("Invalid number.");
+      return;
+    }
+
+    String sql = "UPDATE items SET price = ? WHERE item_id = ? AND status <> 'sold'";
+
+    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+      statement.setBigDecimal(1, newPrice);
+      statement.setInt(2, itemId);
+
+      int rows = statement.executeUpdate();
+      if (rows == 0) {
+        System.out.println("Item not found or already sold.");
+      } else {
+        System.out.println("Price updated.");
       }
     } catch (SQLException ex) {
       System.out.println("Error: " + ex.getMessage());
