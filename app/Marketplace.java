@@ -1,3 +1,4 @@
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -69,7 +70,7 @@ public class Marketplace {
             searchItemsByCategory(connection, scanner);
             break;
           case "2":
-            System.out.println("Not implemented yet");
+            uploadNewItemForSale(connection, scanner);
             break;
           case "3":
             System.out.println("Not implemented yet");
@@ -93,6 +94,7 @@ public class Marketplace {
     }
 
 
+    //===========1===========
     private static void printCategories(Connection connection){
       String sql = "SELECT category_id, name FROM categories ORDER BY category_id";
 
@@ -148,6 +150,78 @@ public class Marketplace {
               System.out.println("No items in this category found.");
           } catch (SQLException ex) {
               System.out.println("Error: " + ex.getMessage());
+          }
+      } catch (SQLException ex) {
+          System.out.println("Error: " + ex.getMessage());
+      }
+    }
+
+
+    //===========2===========
+    private static void printUsers(Connection connection){
+      String sql = "SELECT user_id, username FROM users ORDER BY user_id";
+
+      try (PreparedStatement statement = connection.prepareStatement(sql);
+        ResultSet result = statement.executeQuery()){
+          boolean found = false;
+          while(result.next()){
+            found = true;
+            int id = result.getInt("user_id");
+            String name = result.getString("username");
+            System.out.println(id + " - " + name);
+          }
+          if(!found)
+            System.out.println("Users not found.");
+      } catch (SQLException ex) {
+          System.out.println("Error: " + ex.getMessage());
+      }    
+    }
+
+
+    public static void uploadNewItemForSale(Connection connection, Scanner scanner)
+    {
+      int sellerId;
+      int categoryId;
+      BigDecimal price;
+      String title;
+      String condition;
+
+      try {
+          printUsers(connection);
+          System.out.print("Enter seller ID: ");
+          sellerId = Integer.parseInt(scanner.nextLine().trim());
+
+          printCategories(connection);
+          System.out.print("Enter category ID: ");
+          categoryId = Integer.parseInt(scanner.nextLine().trim());
+
+          System.out.print("Title: ");
+          title = scanner.nextLine().trim();
+
+          System.out.print("Price: ");
+          price = new BigDecimal(scanner.nextLine().trim());
+
+          System.out.print("Condition (new, like-new, good, fair): ");
+          condition = scanner.nextLine().trim();
+
+      } catch (NumberFormatException ex) {
+        System.out.println("Invalid number.");
+        return;
+      }
+
+      String sql = "INSERT INTO items (seller_id, category_id, title, price, condition) VALUES (?, ?, ?, ?, ?) RETURNING item_id";
+
+      try (PreparedStatement statement = connection.prepareStatement(sql)) {
+          statement.setInt(1, sellerId);
+          statement.setInt(2, categoryId);
+          statement.setString(3, title);
+          statement.setBigDecimal(4, price);
+          statement.setString(5, condition);
+
+          try (ResultSet result = statement.executeQuery()) {
+              result.next();
+              int newId = result.getInt("item_id"); 
+              System.out.println("Item uploaded. New item ID: " + newId);
           }
       } catch (SQLException ex) {
           System.out.println("Error: " + ex.getMessage());
