@@ -8,223 +8,213 @@ import java.util.Scanner;
 
 public class Marketplace {
 
-    public static void loadDriver()
-    {
-       try {
-          Class.forName("org.postgresql.Driver");
-       }
-       catch (ClassNotFoundException ex) {
-          System.out.println("Couldn't find driver class!");
-          ex.printStackTrace();
-          System.exit(1);
-       }
+  public static void loadDriver() {
+    try {
+      Class.forName("org.postgresql.Driver");
+    } catch (ClassNotFoundException ex) {
+      System.out.println("Couldn't find driver class!");
+      ex.printStackTrace();
+      System.exit(1);
+    }
+  }
+
+  public static Connection getConnection() {
+    Connection postGresConn = null;
+    try {
+      String password = new String(System.console().readPassword("Password: "));
+      postGresConn = DriverManager.getConnection("jdbc:postgresql://pgsql2.mif/studentu", "lalu2135", password);
+    } catch (SQLException sqle) {
+      System.out.println("Couldn't connect to database!");
+      sqle.printStackTrace();
+      return null;
+    }
+    System.out.println("Successfully connected to Postgres Database");
+    return postGresConn;
+  }
+
+  private static void printMenu() {
+    System.out.println("=================MENU=================");
+    System.out.println("1. Search for items by category.");
+    System.out.println("2. Upload a new item for sale.");
+    System.out.println("3. Change price on an uploaded item.");
+    System.out.println("4. Buy item.");
+    System.out.println("5. Cancel order.");
+    System.out.println("0. Exit.");
+  }
+
+  public static void main(String[] args) {
+    loadDriver();
+    Connection connection = getConnection();
+    if (connection == null) {
+      return;
     }
 
+    Scanner scanner = new Scanner(System.in);
+    boolean running = true;
 
-    public static Connection getConnection() {
-       Connection postGresConn = null;
-       try {
-          String password = new String(System.console().readPassword("Password: "));
-          postGresConn = DriverManager.getConnection("jdbc:postgresql://pgsql2.mif/studentu", "lalu2135", password);
-       }
-       catch (SQLException sqle) {
-          System.out.println("Couldn't connect to database!");
-          sqle.printStackTrace();
-          return null ;
-       }
-       System.out.println("Successfully connected to Postgres Database");
-       return postGresConn ;
-    }
-
-    private static void printMenu(){
-        System.out.println("=================MENU=================");
-        System.out.println("1. Search for items by category.");
-        System.out.println("2. Upload a new item for sale.");
-        System.out.println("3. Change price on an uploaded item.");
-        System.out.println("4. Buy item.");
-        System.out.println("5. Cancel order.");
-        System.out.println("0. Exit.");
-    }
-
-    public static void main(String[] args)
-    {
-      loadDriver();
-      Connection connection = getConnection();
-      if(connection == null) {
-        return;
-      }
-      
-      Scanner scanner = new Scanner(System.in);
-      boolean running = true;
-
-      while(running){
-        printMenu();
-        System.out.print("Choose: ");
-        String choice = scanner.nextLine().trim();
-        
-        switch(choice){
-          case "0":
-            running = false;
-            break;
-          case "1":
-            searchItemsByCategory(connection, scanner);
-            break;
-          case "2":
-            uploadNewItemForSale(connection, scanner);
-            break;
-          case "3":
-            System.out.println("Not implemented yet");
-            break;
-          case "4":
-            System.out.println("Not implemented yet");
-            break;
-          case "5":
-            System.out.println("Not implemented yet");
-            break;
-          default:
-            System.out.println("Wrong selection");
-        }
-      }
-      try {
-        connection.close(); 
-      } catch (SQLException ex) {
-        System.out.println("Cannot close connection");
-        ex.printStackTrace();
-      }
-    }
-
-
-    //===========1===========
-    private static void printCategories(Connection connection){
-      String sql = "SELECT category_id, name FROM categories ORDER BY category_id";
-
-      try (PreparedStatement statement = connection.prepareStatement(sql);
-        ResultSet result = statement.executeQuery()){
-          boolean found = false;
-          while(result.next()){
-            found = true;
-            int id = result.getInt("category_id");
-            String name = result.getString("name");
-            System.out.println(id + " - " + name);
-          }
-          if(!found)
-            System.out.println("Categories not found.");
-      } catch (SQLException ex) {
-          System.out.println("Error: " + ex.getMessage());
-      }    
-    }
-
-
-    public static void searchItemsByCategory(Connection connection, Scanner scanner){
-      printCategories(connection);
-      System.out.print("Enter category id: ");
+    while (running) {
+      printMenu();
+      System.out.print("Choose: ");
       String choice = scanner.nextLine().trim();
-      int categoryId;
-      try {
-          categoryId = Integer.parseInt(choice);
-      } catch (NumberFormatException ex) {
-          System.out.println("Please enter a number");
-          return;
-      }
 
-      String sql = "SELECT i.item_id, i.title, i.price, i.condition, u.username AS seller "
-           + "FROM items i "
-           + "JOIN users u ON i.seller_id = u.user_id "
-           + "WHERE i.category_id = ? AND i.status = 'available' "
-           + "ORDER BY i.price";
-
-      try (PreparedStatement statement = connection.prepareStatement(sql)) {
-          statement.setInt(1,categoryId);
-          try (ResultSet result = statement.executeQuery()) {
-            boolean found = false;
-            while(result.next()){
-              found = true;
-              String id = result.getString("item_id");
-              String title = result.getString("title");
-              String price = result.getString("price");
-              String condition = result.getString("condition");
-              String seller = result.getString("seller");
-              System.out.println(id + " | " + title + " | " + price + " | " + condition + " | seller: " + seller);
-            }
-            if(!found)
-              System.out.println("No items in this category found.");
-          } catch (SQLException ex) {
-              System.out.println("Error: " + ex.getMessage());
-          }
-      } catch (SQLException ex) {
-          System.out.println("Error: " + ex.getMessage());
+      switch (choice) {
+        case "0":
+          running = false;
+          break;
+        case "1":
+          searchItemsByCategory(connection, scanner);
+          break;
+        case "2":
+          uploadNewItemForSale(connection, scanner);
+          break;
+        case "3":
+          System.out.println("Not implemented yet");
+          break;
+        case "4":
+          System.out.println("Not implemented yet");
+          break;
+        case "5":
+          System.out.println("Not implemented yet");
+          break;
+        default:
+          System.out.println("Wrong selection");
       }
     }
+    try {
+      connection.close();
+    } catch (SQLException ex) {
+      System.out.println("Cannot close connection");
+      ex.printStackTrace();
+    }
+  }
 
+  // ===========1===========
+  private static void printCategories(Connection connection) {
+    String sql = "SELECT category_id, name FROM categories ORDER BY category_id";
 
-    //===========2===========
-    private static void printUsers(Connection connection){
-      String sql = "SELECT user_id, username FROM users ORDER BY user_id";
+    try (PreparedStatement statement = connection.prepareStatement(sql);
+        ResultSet result = statement.executeQuery()) {
+      boolean found = false;
+      while (result.next()) {
+        found = true;
+        int id = result.getInt("category_id");
+        String name = result.getString("name");
+        System.out.println(id + " - " + name);
+      }
+      if (!found)
+        System.out.println("Categories not found.");
+    } catch (SQLException ex) {
+      System.out.println("Error: " + ex.getMessage());
+    }
+  }
 
-      try (PreparedStatement statement = connection.prepareStatement(sql);
-        ResultSet result = statement.executeQuery()){
-          boolean found = false;
-          while(result.next()){
-            found = true;
-            int id = result.getInt("user_id");
-            String name = result.getString("username");
-            System.out.println(id + " - " + name);
-          }
-          if(!found)
-            System.out.println("Users not found.");
-      } catch (SQLException ex) {
-          System.out.println("Error: " + ex.getMessage());
-      }    
+  public static void searchItemsByCategory(Connection connection, Scanner scanner) {
+    printCategories(connection);
+    System.out.print("Enter category id: ");
+    String choice = scanner.nextLine().trim();
+    int categoryId;
+    try {
+      categoryId = Integer.parseInt(choice);
+    } catch (NumberFormatException ex) {
+      System.out.println("Please enter a number");
+      return;
     }
 
+    String sql = "SELECT i.item_id, i.title, i.price, i.condition, u.username AS seller "
+        + "FROM items i "
+        + "JOIN users u ON i.seller_id = u.user_id "
+        + "WHERE i.category_id = ? AND i.status = 'available' "
+        + "ORDER BY i.price";
 
-    public static void uploadNewItemForSale(Connection connection, Scanner scanner)
-    {
-      int sellerId;
-      int categoryId;
-      BigDecimal price;
-      String title;
-      String condition;
-
-      try {
-          printUsers(connection);
-          System.out.print("Enter seller ID: ");
-          sellerId = Integer.parseInt(scanner.nextLine().trim());
-
-          printCategories(connection);
-          System.out.print("Enter category ID: ");
-          categoryId = Integer.parseInt(scanner.nextLine().trim());
-
-          System.out.print("Title: ");
-          title = scanner.nextLine().trim();
-
-          System.out.print("Price: ");
-          price = new BigDecimal(scanner.nextLine().trim());
-
-          System.out.print("Condition (new, like-new, good, fair): ");
-          condition = scanner.nextLine().trim();
-
-      } catch (NumberFormatException ex) {
-        System.out.println("Invalid number.");
-        return;
-      }
-
-      String sql = "INSERT INTO items (seller_id, category_id, title, price, condition) VALUES (?, ?, ?, ?, ?) RETURNING item_id";
-
-      try (PreparedStatement statement = connection.prepareStatement(sql)) {
-          statement.setInt(1, sellerId);
-          statement.setInt(2, categoryId);
-          statement.setString(3, title);
-          statement.setBigDecimal(4, price);
-          statement.setString(5, condition);
-
-          try (ResultSet result = statement.executeQuery()) {
-              result.next();
-              int newId = result.getInt("item_id"); 
-              System.out.println("Item uploaded. New item ID: " + newId);
-          }
+    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+      statement.setInt(1, categoryId);
+      try (ResultSet result = statement.executeQuery()) {
+        boolean found = false;
+        while (result.next()) {
+          found = true;
+          String id = result.getString("item_id");
+          String title = result.getString("title");
+          String price = result.getString("price");
+          String condition = result.getString("condition");
+          String seller = result.getString("seller");
+          System.out.println(id + " | " + title + " | " + price + " | " + condition + " | seller: " + seller);
+        }
+        if (!found)
+          System.out.println("No items in this category found.");
       } catch (SQLException ex) {
-          System.out.println("Error: " + ex.getMessage());
+        System.out.println("Error: " + ex.getMessage());
       }
+    } catch (SQLException ex) {
+      System.out.println("Error: " + ex.getMessage());
     }
+  }
+
+  // ===========2===========
+  private static void printUsers(Connection connection) {
+    String sql = "SELECT user_id, username FROM users ORDER BY user_id";
+
+    try (PreparedStatement statement = connection.prepareStatement(sql);
+        ResultSet result = statement.executeQuery()) {
+      boolean found = false;
+      while (result.next()) {
+        found = true;
+        int id = result.getInt("user_id");
+        String name = result.getString("username");
+        System.out.println(id + " - " + name);
+      }
+      if (!found)
+        System.out.println("Users not found.");
+    } catch (SQLException ex) {
+      System.out.println("Error: " + ex.getMessage());
+    }
+  }
+
+  public static void uploadNewItemForSale(Connection connection, Scanner scanner) {
+    int sellerId;
+    int categoryId;
+    BigDecimal price;
+    String title;
+    String condition;
+
+    try {
+      printUsers(connection);
+      System.out.print("Enter seller ID: ");
+      sellerId = Integer.parseInt(scanner.nextLine().trim());
+
+      printCategories(connection);
+      System.out.print("Enter category ID: ");
+      categoryId = Integer.parseInt(scanner.nextLine().trim());
+
+      System.out.print("Title: ");
+      title = scanner.nextLine().trim();
+
+      System.out.print("Price: ");
+      price = new BigDecimal(scanner.nextLine().trim());
+
+      System.out.print("Condition (new, like-new, good, fair): ");
+      condition = scanner.nextLine().trim();
+
+    } catch (NumberFormatException ex) {
+      System.out.println("Invalid number.");
+      return;
+    }
+
+    String sql = "INSERT INTO items (seller_id, category_id, title, price, condition) VALUES (?, ?, ?, ?, ?) RETURNING item_id";
+
+    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+      statement.setInt(1, sellerId);
+      statement.setInt(2, categoryId);
+      statement.setString(3, title);
+      statement.setBigDecimal(4, price);
+      statement.setString(5, condition);
+
+      try (ResultSet result = statement.executeQuery()) {
+        result.next();
+        int newId = result.getInt("item_id");
+        System.out.println("Item uploaded. New item ID: " + newId);
+      }
+    } catch (SQLException ex) {
+      System.out.println("Error: " + ex.getMessage());
+    }
+  }
 }
