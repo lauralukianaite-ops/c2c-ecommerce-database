@@ -30,33 +30,19 @@ public class Marketplace {
       String choice = scanner.nextLine().trim();
 
       switch (choice) {
-        case "0":
-          running = false;
-          break;
-        case "1":
-          ItemService.searchItemsByCategory(connection, scanner);
-          break;
-        case "2":
-          ItemService.uploadNewItemForSale(connection, scanner);
-          break;
-        case "3":
-          ItemService.updateItemPrice(connection, scanner);
-          break;
-        case "4":
-          OrderService.buyItem(connection, scanner);
-          break;
-        case "5":
-          OrderService.cancelOrder(connection, scanner);
-          break;
-        default:
-          System.out.println("Wrong selection");
+        case "0" -> running = false;
+        case "1" -> ItemService.searchItemsByCategory(connection, scanner);
+        case "2" -> ItemService.uploadNewItemForSale(connection, scanner);
+        case "3" -> ItemService.updateItemPrice(connection, scanner);
+        case "4" -> OrderService.buyItem(connection, scanner);
+        case "5" -> OrderService.cancelOrder(connection, scanner);
+        default -> System.out.println("Wrong selection");
       }
     }
     try {
       connection.close();
     } catch (SQLException ex) {
       System.out.println("Cannot close connection");
-      ex.printStackTrace();
     }
   }
 }
