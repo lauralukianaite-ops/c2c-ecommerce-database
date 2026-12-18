@@ -193,5 +193,5 @@ INSERT INTO orders (buyer_id, shipping_method_id)
 VALUES (3, 1);
 INSERT INTO order_items (order_id, item_id)
 VALUES ((SELECT MAX(order_id) FROM orders), 7);
-SELECT order_id, total_amount FROM orders WHERE order_id = 5;  
+SELECT order_id, total_amount FROM orders WHERE order_id = (SELECT MAX(order_id) FROM orders); 
 ROLLBACK;

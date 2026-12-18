@@ -48,22 +48,6 @@ public class OrderService {
             String insertItem = "INSERT INTO order_items (order_id, item_id) VALUES (" + orderId + ", ?)";
             try (PreparedStatement statement = connection.prepareStatement(insertItem)) {
                 statement.setInt(1, itemId);
-                int rows = statement.executeUpdate();
-                if (rows == 0) {
-                    connection.rollback();
-                    System.out.println("Item not found.");
-                    return;
-                }
-            }
-
-            String updateTotal = "UPDATE orders SET total_amount = "
-                    + "(SELECT SUM(sold_price) FROM order_items WHERE order_id = ?) "
-                    + "+ (SELECT price FROM shipping_methods s WHERE s.shipping_method_id = orders.shipping_method_id) "
-                    + "WHERE order_id = ?";
-            // Recalculate total order price
-            try (PreparedStatement statement = connection.prepareStatement(updateTotal)) {
-                statement.setInt(1, orderId);
-                statement.setInt(2, orderId);
                 statement.executeUpdate();
             }
 
