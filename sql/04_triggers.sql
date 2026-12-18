@@ -101,3 +101,21 @@ CREATE TRIGGER trg_set_sold_price
 BEFORE INSERT ON order_items
 FOR EACH ROW
 EXECUTE FUNCTION set_sold_price();
+
+CREATE OR REPLACE FUNCTION update_order_total ()
+RETURNS TRIGGER AS $$
+BEGIN
+    UPDATE orders
+    SET total_amount =
+        (SELECT SUM(sold_price) FROM order_items WHERE order_id = NEW.order_id)
+        + (SELECT price FROM shipping_methods s WHERE s.shipping_method_id = orders.shipping_method_id)
+    WHERE order_id = NEW.order_id;
+
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_update_order_total
+AFTER INSERT ON order_items
+FOR EACH ROW
+EXECUTE FUNCTION update_order_total ();
