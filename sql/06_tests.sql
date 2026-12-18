@@ -176,3 +176,10 @@ INSERT INTO order_items (order_id, item_id, sold_price)
 VALUES (1, 5, 45.00);
 SELECT * FROM v_seller_ratings WHERE user_id = 2;
 ROLLBACK;
+
+-- į užsakymą įdedama prekė, automatiškai paimama ir tos prekės kaina
+BEGIN;
+INSERT INTO order_items (order_id, item_id)
+VALUES (1, 7);
+SELECT * FROM order_items WHERE item_id = 7;
+ROLLBACK;

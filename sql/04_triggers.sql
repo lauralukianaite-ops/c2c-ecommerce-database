@@ -20,12 +20,10 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-
 CREATE TRIGGER trg_no_self_purchase
 BEFORE INSERT OR UPDATE ON order_items
 FOR EACH ROW
 EXECUTE FUNCTION check_user_does_not_buy_from_themselves();
-
 
 CREATE OR REPLACE FUNCTION check_item_status_and_if_available_change_to_sold()
 RETURNS TRIGGER AS $$
@@ -63,7 +61,6 @@ BEFORE INSERT ON order_items
 FOR EACH ROW
 EXECUTE FUNCTION check_item_status_and_if_available_change_to_sold();
 
-
 CREATE OR REPLACE FUNCTION prevent_item_change_in_order()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -80,3 +77,27 @@ CREATE TRIGGER trg_no_item_change
 BEFORE UPDATE OF item_id ON order_items
 FOR EACH ROW
 EXECUTE FUNCTION prevent_item_change_in_order();
+
+CREATE OR REPLACE FUNCTION set_sold_price ()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_price NUMERIC(10,2);
+BEGIN
+    SELECT price INTO v_price
+    FROM items
+    WHERE item_id = NEW.item_id;
+
+    IF NOT FOUND THEN 
+        RAISE EXCEPTION 'Item % not found', NEW.item_id;
+    END IF;
+
+    NEW.sold_price = v_price;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_set_sold_price
+BEFORE INSERT ON order_items
+FOR EACH ROW
+EXECUTE FUNCTION set_sold_price();
