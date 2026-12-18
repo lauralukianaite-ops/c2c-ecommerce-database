@@ -32,8 +32,8 @@ public class OrderService {
         try {
             connection.setAutoCommit(false);
 
-            String insertOrder = "INSERT INTO orders (buyer_id, shipping_method_id) VALUES (?, ?) RETURNING order_id";
             // Create order and get its id
+            String insertOrder = "INSERT INTO orders (buyer_id, shipping_method_id) VALUES (?, ?) RETURNING order_id";
             int orderId;
             try (PreparedStatement statement = connection.prepareStatement(insertOrder)) {
                 statement.setInt(1, buyerId);
@@ -44,9 +44,8 @@ public class OrderService {
                 }
             }
 
-            String insertItem = "INSERT INTO order_items (order_id, item_id, sold_price) " +
-                    "SELECT " + orderId + ", item_id, price FROM items WHERE item_id = ?";
             // Insert item into the order
+            String insertItem = "INSERT INTO order_items (order_id, item_id) VALUES (" + orderId + ", ?)";
             try (PreparedStatement statement = connection.prepareStatement(insertItem)) {
                 statement.setInt(1, itemId);
                 int rows = statement.executeUpdate();
