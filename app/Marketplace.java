@@ -34,11 +34,11 @@ public class Marketplace {
 
   private static void printMenu() {
     System.out.println("=================MENU=================");
-    System.out.println("1. Search for items by category.");
-    System.out.println("2. Upload a new item for sale.");
-    System.out.println("3. Change price on an uploaded item.");
-    System.out.println("4. Buy item.");
-    System.out.println("5. Cancel order.");
+    System.out.println("1. Browse items available to buy in a category.");
+    System.out.println("2. List new item for sale.");
+    System.out.println("3. Change price on an unsold item.");
+    System.out.println("4. Buy an item (create an order).");
+    System.out.println("5. Cancel order and return its items to sale.");
     System.out.println("0. Exit.");
   }
 
@@ -323,16 +323,10 @@ public class Marketplace {
       return;
     }
 
-    String insertOrder = "INSERT INTO orders (buyer_id, shipping_method_id) VALUES (?, ?) RETURNING order_id";
-    String insertItem = "INSERT INTO order_items (order_id, item_id, sold_price) SELECT ?, item_id, price FROM items WHERE item_id = ?";
-    String updateTotal = "UPDATE orders SET total_amount = "
-        + "(SELECT SUM(sold_price) FROM order_items WHERE order_id = ?) "
-        + "+ (SELECT price FROM shipping_methods s WHERE s.shipping_method_id = orders.shipping_method_id) "
-        + "WHERE order_id = ?";
-
     try {
       connection.setAutoCommit(false);
 
+      String insertOrder = "INSERT INTO orders (buyer_id, shipping_method_id) VALUES (?, ?) RETURNING order_id";
       // Create order and get its id
       int orderId;
       try (PreparedStatement statement = connection.prepareStatement(insertOrder)) {
@@ -344,10 +338,11 @@ public class Marketplace {
         }
       }
 
+      String insertItem = "INSERT INTO order_items (order_id, item_id, sold_price) " + 
+          "SELECT " + orderId + ", item_id, price FROM items WHERE item_id = ?";
       // Insert item into the order
       try (PreparedStatement statement = connection.prepareStatement(insertItem)) {
-        statement.setInt(1, orderId);
-        statement.setInt(2, itemId);
+        statement.setInt(1, itemId);
         int rows = statement.executeUpdate();
         if (rows == 0) {
           connection.rollback();
@@ -356,6 +351,10 @@ public class Marketplace {
         }
       }
 
+      String updateTotal = "UPDATE orders SET total_amount = "
+        + "(SELECT SUM(sold_price) FROM order_items WHERE order_id = ?) "
+        + "+ (SELECT price FROM shipping_methods s WHERE s.shipping_method_id = orders.shipping_method_id) "
+        + "WHERE order_id = ?";
       // Recalculate total order price
       try (PreparedStatement statement = connection.prepareStatement(updateTotal)) {
         statement.setInt(1, orderId);
