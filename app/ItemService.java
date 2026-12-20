@@ -99,9 +99,14 @@ public class ItemService {
 
     public static void updateItemPrice(Connection connection, Scanner scanner) {
         int itemId;
+        int sellerId;
         BigDecimal newPrice;
 
         try {
+            Lookups.printUsers(connection);
+            System.out.print("Enter your (seller) ID: ");
+            sellerId = Integer.parseInt(scanner.nextLine().trim());
+
             Lookups.printItemsForSale(connection);
             System.out.print("Enter item ID: ");
             itemId = Integer.parseInt(scanner.nextLine().trim());
@@ -114,15 +119,16 @@ public class ItemService {
             return;
         }
 
-        String sql = "UPDATE items SET price = ? WHERE item_id = ? AND status <> 'sold'";
+        String sql = "UPDATE items SET price = ? WHERE item_id = ? AND seller_id = ? AND status <> 'sold'";
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setBigDecimal(1, newPrice);
             statement.setInt(2, itemId);
+            statement.setInt(3, sellerId);
 
             int rows = statement.executeUpdate();
             if (rows == 0) {
-                System.out.println("Item not found or already sold.");
+                System.out.println("Item not found, not yours, or already sold.");
             } else {
                 System.out.println("Price updated.");
             }
