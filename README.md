@@ -97,7 +97,8 @@ All triggers are on `order_items`, the table where a purchase happens.
 | `trg_cannot_buy_already_sold_item` | BEFORE INSERT | only available items, or items reserved for the buyer, can be bought; the item is then marked `sold` |
 | `trg_no_item_change` | BEFORE UPDATE OF `item_id`, `order_id` | items already in an order cannot be moved or replaced |
 | `trg_set_sold_price` | BEFORE INSERT | fills `sold_price` from the item price when not given |
-| `trg_update_order_total` | AFTER INSERT | recalculates the derived `orders.total_amount` |
+| `trg_update_order_total` | AFTER INSERT / DELETE / UPDATE OF `sold_price` | recalculates the derived `orders.total_amount` |
+| `trg_single_seller_per_order` | BEFORE INSERT | all items in one order must come from the same seller |
 
 ## Part 3 — Application
 
