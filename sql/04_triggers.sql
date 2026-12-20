@@ -130,6 +130,6 @@ END;
 $$ LANGUAGE plpgsql;
 
 CREATE TRIGGER trg_update_order_total
-AFTER INSERT ON order_items
+AFTER INSERT OR DELETE OR UPDATE OF sold_price ON order_items
 FOR EACH ROW
-EXECUTE FUNCTION update_order_total ();
+EXECUTE FUNCTION update_order_total();
