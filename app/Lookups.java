@@ -103,9 +103,9 @@ public class Lookups {
                 found = true;
                 int id = result.getInt("order_id");
                 String buyer = result.getString("buyer");
-                String price = result.getString("created_at");
+                String createdAt = result.getString("created_at");
                 BigDecimal total = result.getBigDecimal("total_amount");
-                System.out.println(id + " | buyer: " + buyer + " | " + price + " | " + total);
+                System.out.println(id + " | buyer: " + buyer + " | " + createdAt + " | " + total);
             }
             if (!found)
                 System.out.println("Orders not found.");
