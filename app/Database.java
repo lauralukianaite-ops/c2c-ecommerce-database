@@ -16,9 +16,9 @@ public class Database {
     public static Connection getConnection() {
         Connection postGresConn = null;
         try {
-            
-            String password = new String(System.console().readPassword("Password: "));
-            postGresConn = DriverManager.getConnection("jdbc:postgresql://pgsql2.mif/studentu", "lalu2135", password);
+            String user = System.getProperty("user.name");
+            String password = new String(System.console().readPassword("Password for " + user + ": "));
+            postGresConn = DriverManager.getConnection("jdbc:postgresql://pgsql2.mif/studentu", user, password);
         } catch (SQLException sqle) {
             System.out.println("Couldn't connect to database!");
             return null;
