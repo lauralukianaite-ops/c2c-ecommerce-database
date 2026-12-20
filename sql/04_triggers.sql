@@ -25,6 +25,7 @@ BEFORE INSERT OR UPDATE ON order_items
 FOR EACH ROW
 EXECUTE FUNCTION check_user_does_not_buy_from_themselves();
 
+
 CREATE OR REPLACE FUNCTION check_item_status_and_if_available_change_to_sold()
 RETURNS TRIGGER AS $$
 DECLARE
@@ -61,6 +62,7 @@ BEFORE INSERT ON order_items
 FOR EACH ROW
 EXECUTE FUNCTION check_item_status_and_if_available_change_to_sold();
 
+
 CREATE OR REPLACE FUNCTION prevent_item_change_in_order()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -78,6 +80,7 @@ BEFORE UPDATE OF item_id ON order_items
 FOR EACH ROW
 EXECUTE FUNCTION prevent_item_change_in_order();
 
+
 CREATE OR REPLACE FUNCTION set_sold_price ()
 RETURNS TRIGGER AS $$
 DECLARE
@@ -91,7 +94,9 @@ BEGIN
         RAISE EXCEPTION 'Item % not found', NEW.item_id;
     END IF;
 
-    NEW.sold_price = v_price;
+    IF NEW.sold_price IS NULL THEN
+        NEW.sold_price = v_price;
+    END IF;
 
     RETURN NEW;
 END;
@@ -101,6 +106,7 @@ CREATE TRIGGER trg_set_sold_price
 BEFORE INSERT ON order_items
 FOR EACH ROW
 EXECUTE FUNCTION set_sold_price();
+
 
 CREATE OR REPLACE FUNCTION update_order_total ()
 RETURNS TRIGGER AS $$
