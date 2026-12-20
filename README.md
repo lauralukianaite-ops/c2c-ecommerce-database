@@ -1,13 +1,19 @@
 # Second-hand Marketplace Database
- 
-Database Management Systems (DBVS) — Lab 2, Vilnius University MIF.
- 
-A PostgreSQL database for a **second-hand marketplace**: users list items for
-sale, browse and favorite other users' items, reserve items, place orders with
-a shipping method, and leave a review after an order.
- 
+
+Database Management Systems (DBVS) — Lab 2
+
+A PostgreSQL database and a Java (JDBC) console application for a
+**second-hand marketplace**.
+
+The **database** models users, items for sale, categories, favorites,
+item reservations, orders with shipping methods, and reviews.
+
+The **application** covers the main marketplace actions: browsing items
+for sale, listing a new item, changing an item's price, buying an item
+and cancelling an order.
+
 ## Project structure
- 
+
 ```
 ├── docs/
 │   ├── ERdiagram.drawio.svg      # ER model (Chen notation)
@@ -16,19 +22,26 @@ a shipping method, and leave a review after an order.
 │   ├── 01_tables.sql             # tables and integrity constraints
 │   ├── 02_indexes.sql            # indexes
 │   ├── 03_views.sql              # views and materialized view
-│   ├── 04_triggers.sql           # business-rule triggers
-│   ├── 05_test_data.sql          # sample data
+│   ├── 04_triggers.sql           # triggers (business rules, derived values)
+│   ├── 05_test_data.sql          # sample data + materialized view refresh
 │   ├── 06_tests.sql              # integrity tests
 │   └── 99_drop.sql               # drops all objects
-└── app/                          # Part 3: Java (JDBC) application
+└── app/
+    ├── Marketplace.java          # entry point, console menu
+    ├── Database.java             # driver loading and connection
+    ├── Lookups.java              # lists shown before entering an ID
+    ├── ItemService.java          # item actions
+    ├── OrderService.java         # order actions (transactions)
+    └── runMarketplace.sh         # compile and run
+
 ```
- 
+
 ## Part 1 — ER model & relational schema
- 
-![ER diagram](ERdiagram.drawio.svg)
- 
+
+![ER diagram](docs/ERdiagram.drawio.svg)
+
 **Entities:** User, Item, Category, Order, Shipping method, Review
- 
+
 | Relationship | Cardinality | Notes |
 |---|---|---|
 | Item – Category (Belongs to) | N:1 | mandatory for Item |
@@ -39,81 +52,99 @@ a shipping method, and leave a review after an order.
 | Order – Item (Contains) | 1:N | attribute `sold_price`, optional for Item |
 | Shipping method – Order (Delivered via) | 1:N | mandatory for Order |
 | Order – Review (Receives) | 1:1 | optional for Order |
- 
+
 Special attributes: composite `address`, multivalued `images`, derived `total_amount`.
- 
-![Relational schema](DBschema.drawio.svg)
- 
+
+![Relational schema](docs/DBschema.drawio.svg)
+
 The ER model maps to **9 tables in 4NF**: 1:N relationships become foreign keys,
 the N:M relationship becomes the junction table `favorites`, the multivalued
 attribute becomes `item_images`, and the 1:1 review is enforced with
 `reviews.order_id UNIQUE`.
- 
+
 ## Part 2 — Database implementation
- 
+
 ### Integrity constraints
 - **Primary keys** generated automatically (`GENERATED ALWAYS AS IDENTITY`)
 - **CHECK** constraints using `LIKE`, `>`, `>=`, `IN`, `BETWEEN` and multi-column conditions
 - **DEFAULT** values for dates, timestamps, item status and order total
 - **UNIQUE**: username, email (unique index), an item can be sold only once, one review per order
 - **ON DELETE**: `CASCADE` for dependent data, `RESTRICT` to protect order history
+
 ### Indexes
 | Index | Type | Purpose |
 |---|---|---|
 | `idx_users_email` | unique | one account per email, login lookup |
 | `idx_items_category` | non-unique | browsing items by category |
- 
+
 ### Views
 | View | Type | Shows |
 |---|---|---|
 | `v_active_listings` | view | items for sale with category and seller |
 | `v_seller_ratings` | view | review count and average rating per seller |
 | `mv_category_stats` | materialized | available items and average price per category |
- 
-Refresh the materialized view with:
+
 ```sql
 REFRESH MATERIALIZED VIEW mv_category_stats;
 ```
- 
-### Business rules (triggers)
-1. A seller cannot buy their own item.
-2. Only available items, or items reserved for the buyer, can be bought.
-   A purchased item is marked `sold` and its reservation is cleared.
+
+### Triggers
+All triggers are on `order_items`, the table where a purchase happens.
+
+| Trigger | When | Purpose |
+|---|---|---|
+| `trg_no_self_purchase` | BEFORE INSERT/UPDATE | a seller cannot buy their own item |
+| `trg_cannot_buy_already_sold_item` | BEFORE INSERT | only available items, or items reserved for the buyer, can be bought; the item is then marked `sold` |
+| `trg_no_item_change` | BEFORE UPDATE OF `item_id`, `order_id` | items already in an order cannot be moved or replaced |
+| `trg_set_sold_price` | BEFORE INSERT | fills `sold_price` from the item price when not given |
+| `trg_update_order_total` | AFTER INSERT | recalculates the derived `orders.total_amount` |
+
 ## Part 3 — Application
- 
-Console application in Java (JDBC) for marketplace actions:
- 
-- [ ] **Search** items (e.g. by category)
-- [ ] **Insert** — list a new item for sale
-- [ ] **Update** — change an item's price
-- [ ] **Delete** — cancel an order (transaction)
-- [ ] SQL injection protection with `PreparedStatement`
+
+Console application in Java (JDBC). All user input goes through
+`PreparedStatement` parameters, and every ID prompt is preceded by a list of
+existing values.
+
+| Menu action | Type | Notes |
+|---|---|---|
+| Browse items available to buy in a category | search | `items` + `users` join |
+| List a new item for sale | insert | `RETURNING item_id` shows the generated ID |
+| Change the price of an unsold item | update | only the item's seller can change it |
+| Buy an item (create an order) | insert, **transaction** | triggers check the rules and compute price and total |
+| Cancel an order and return its items to sale | update + delete, **transaction** | `ON DELETE CASCADE` removes order items and review |
+
+The application logs in with the current OS user name, so on MIF servers it
+works for any student account without code changes.
+
 ## How to run
- 
-Connect to the database:
+
+Copy the files to a MIF server and connect:
+```bash
+scp sql/*.sql app/*.java app/runMarketplace.sh <user>@uosis.mif.vu.lt:~
+ssh <user>@uosis.mif.vu.lt
 ```
-psql -h pgsql2.mif -d studentu
+
+Build the database (this order matters: the materialized view is created
+before the data and refreshed at the end of `05_test_data.sql`; triggers are
+created last, so test data represents sales made before the rules existed):
+```bash
+psql -h pgsql2.mif -d studentu -v ON_ERROR_STOP=1 \
+  -f 99_drop.sql -f 01_tables.sql -f 02_indexes.sql \
+  -f 03_views.sql -f 05_test_data.sql -f 04_triggers.sql
 ```
- 
-Build the database (from the repository root):
+
+Run the integrity tests (errors are expected for negative tests):
+```bash
+psql -h pgsql2.mif -d studentu -a -f 06_tests.sql
 ```
-\i sql/99_drop.sql
-\i sql/01_tables.sql
-\i sql/02_indexes.sql
-\i sql/05_test_data.sql
-\i sql/03_views.sql
-\i sql/04_triggers.sql
+
+Run the application:
+```bash
+chmod +x runMarketplace.sh
+./runMarketplace.sh
 ```
- 
-Run the integrity tests:
-```
-\i sql/06_tests.sql
-```
- 
-Test data is loaded before the triggers, because it represents sales made
-before the business rules were introduced. Negative tests are expected to
-return `ERROR`; positive tests run inside `BEGIN … ROLLBACK`.
- 
+
+Recorded results are in [`tests_output.txt`](tests_output.txt).
+
 ## Tech stack
 PostgreSQL · PL/pgSQL · Java (JDBC) · draw.io
- 
