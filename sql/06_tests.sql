@@ -133,7 +133,7 @@ SET item_id = 7
 WHERE order_id = 4;
 ROLLBACK;
 
--- dedama preke i savo savininko orderi
+-- bandoma perkelti prekę į kitą užsakymą
 UPDATE order_items
 SET order_id = 3
 WHERE item_id = 4;
@@ -162,6 +162,8 @@ FROM items
 WHERE item_id = 7;
 ROLLBACK;
 
+-- user_id generuojamas automatiškai (GENERATED ALWAYS), todėl jo pakeisti negalima
+-- (tikimasi: column "user_id" can only be updated to DEFAULT)
 BEGIN;
 UPDATE users
 SET user_id = 7
@@ -175,4 +177,23 @@ VALUES (2, 7, 70.00);
 INSERT INTO order_items (order_id, item_id, sold_price)
 VALUES (1, 5, 45.00);
 SELECT * FROM v_seller_ratings WHERE user_id = 2;
+ROLLBACK;
+
+-- set_sold_price: į užsakymą įdedama prekė be kainos, kaina paimama iš items (tikimasi 70.00)
+BEGIN;
+INSERT INTO order_items (order_id, item_id)
+VALUES (1, 7);
+SELECT * FROM order_items WHERE item_id = 7;
+ROLLBACK;
+
+-- set_sold_price: neegzistuojanti prekė (tikimasi: Item 999 not found)
+INSERT INTO order_items (order_id, item_id) VALUES (1, 999);
+
+-- update_order_total: sukuriamas naujas užsakymas, total_amount = prekės kaina + pristatymas (tikimasi 72.99)
+BEGIN;
+INSERT INTO orders (buyer_id, shipping_method_id)
+VALUES (3, 1);
+INSERT INTO order_items (order_id, item_id)
+VALUES ((SELECT MAX(order_id) FROM orders), 7);
+SELECT order_id, total_amount FROM orders WHERE order_id = (SELECT MAX(order_id) FROM orders); 
 ROLLBACK;

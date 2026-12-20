@@ -1,0 +1,330 @@
+-- CHECK testai (visi turi grąžinti ERROR)
+
+-- email be @
+INSERT INTO users (username, email, city, street, postal_code)
+VALUES ('blogas_pastas_1', 'jonas_be_etos.com', 'Vilnius', 'Gatvė 1', 'LT-01100');
+psql:06_tests.sql:5: ERROR:  new row for relation "users" violates check constraint "chk_user_email"
+DETAIL:  Failing row contains (12, blogas_pastas_1, jonas_be_etos.com, 2026-12-20, Vilnius, Gatvė 1, LT-01100).
+
+-- per trumpas domenas
+INSERT INTO users (username, email, city, street, postal_code)
+VALUES ('blogas_pastas_2', 'jonas@d.lt', 'Vilnius', 'Gatvė 1', 'LT-01100');
+psql:06_tests.sql:9: ERROR:  new row for relation "users" violates check constraint "chk_user_email"
+DETAIL:  Failing row contains (13, blogas_pastas_2, jonas@d.lt, 2026-12-20, Vilnius, Gatvė 1, LT-01100).
+
+-- email be taško po @
+INSERT INTO users (username, email, city, street, postal_code)
+VALUES ('blogas_pastas_3', 'jonas@com', 'Vilnius', 'Gatvė 1', 'LT-01100');
+psql:06_tests.sql:13: ERROR:  new row for relation "users" violates check constraint "chk_user_email"
+DETAIL:  Failing row contains (14, blogas_pastas_3, jonas@com, 2026-12-20, Vilnius, Gatvė 1, LT-01100).
+
+-- neigiama pristatymo kaina
+INSERT INTO shipping_methods (name, price) VALUES ('Neigiamas siuntimas', -2.30);
+psql:06_tests.sql:16: ERROR:  new row for relation "shipping_methods" violates check constraint "chk_shipping_price"
+DETAIL:  Failing row contains (5, Neigiamas siuntimas, -2.30).
+
+-- prekės kaina 0
+INSERT INTO items (seller_id, category_id, title, price, status, condition)
+VALUES (1, 1, 'Nemokamas dviratis', 0.00, 'available', 'good');
+psql:06_tests.sql:20: ERROR:  new row for relation "items" violates check constraint "chk_item_price"
+DETAIL:  Failing row contains (18, 1, 1, Nemokamas dviratis, 0.00, available, good, null).
+
+-- neleistina būsena
+INSERT INTO items (seller_id, category_id, title, price, status, condition)
+VALUES (1, 1, 'Test', 25.00, 'stolen', 'new');
+psql:06_tests.sql:24: ERROR:  new row for relation "items" violates check constraint "chk_item_status"
+DETAIL:  Failing row contains (19, 1, 1, Test, 25.00, stolen, new, null).
+
+-- neleistina būklė
+INSERT INTO items (seller_id, category_id, title, price, status, condition)
+VALUES (1, 1, 'Test', 25.00, 'available', 'so so bad');
+psql:06_tests.sql:28: ERROR:  new row for relation "items" violates check constraint "chk_item_condition"
+DETAIL:  Failing row contains (20, 1, 1, Test, 25.00, available, so so bad, null).
+
+-- prekė užrezervuota, bet nėra userio, kuris tą prekę užrezervavo
+INSERT INTO items (seller_id, category_id, title, price, status, condition, reserved_by)
+VALUES (1, 1, 'Test', 25.00, 'reserved', 'new', NULL);
+psql:06_tests.sql:32: ERROR:  new row for relation "items" violates check constraint "chk_reserved_consistency"
+DETAIL:  Failing row contains (21, 1, 1, Test, 25.00, reserved, new, null).
+
+-- prekės būsena available, bet yra useris, kuris tą prekę užrezervavo
+INSERT INTO items (seller_id, category_id, title, price, status, condition, reserved_by)
+VALUES (1, 1, 'Test', 25.00, 'available', 'new', 4);
+psql:06_tests.sql:36: ERROR:  new row for relation "items" violates check constraint "chk_reserved_consistency"
+DETAIL:  Failing row contains (22, 1, 1, Test, 25.00, available, new, 4).
+
+-- prekė užrezervuota jos pardavėjui
+INSERT INTO items (seller_id, category_id, title, price, status, condition, reserved_by)
+VALUES (1, 1, 'Test', 25.00, 'reserved', 'new', 1);
+psql:06_tests.sql:40: ERROR:  new row for relation "items" violates check constraint "chk_not_reserved_by_seller"
+DETAIL:  Failing row contains (23, 1, 1, Test, 25.00, reserved, new, 1).
+
+-- neigiama užsakymo suma
+INSERT INTO orders (buyer_id, shipping_method_id, created_at, total_amount)
+VALUES (1, 2, '2026-11-20 14:30', -1.00);
+psql:06_tests.sql:44: ERROR:  new row for relation "orders" violates check constraint "chk_total_amount"
+DETAIL:  Failing row contains (10, 1, 2, 2026-11-20 14:30:00, -1.00).
+
+-- pardavimo kaina 0
+INSERT INTO order_items (order_id, item_id, sold_price) VALUES (4, 5, 0.00);
+psql:06_tests.sql:47: ERROR:  new row for relation "order_items" violates check constraint "chk_sold_price"
+DETAIL:  Failing row contains (4, 5, 0.00).
+
+-- reitingas už ribų (6 ir 0)
+INSERT INTO reviews (order_id, rating, comment) VALUES (4, 6, 'Per gerai');
+psql:06_tests.sql:50: ERROR:  new row for relation "reviews" violates check constraint "chk_rating"
+DETAIL:  Failing row contains (6, 4, 6, Per gerai).
+INSERT INTO reviews (order_id, rating, comment) VALUES (4, 0, 'Per blogai');
+psql:06_tests.sql:51: ERROR:  new row for relation "reviews" violates check constraint "chk_rating"
+DETAIL:  Failing row contains (7, 4, 0, Per blogai).
+
+-- UNIQUE testai
+
+-- username jau užimtas
+INSERT INTO users (username, email, city, street, postal_code)
+VALUES ('jonas_j', 'naujas@gmail.com', 'Vilnius', 'Gatvė 1', 'LT-01100');
+psql:06_tests.sql:58: ERROR:  duplicate key value violates unique constraint "users_username_key"
+DETAIL:  Key (username)=(jonas_j) already exists.
+
+-- email jau užimtas
+INSERT INTO users (username, email, city, street, postal_code)
+VALUES ('kazkas', 'jonukas@gmail.com', 'Vilnius', 'Gatvė 1', 'LT-01100');
+psql:06_tests.sql:62: ERROR:  duplicate key value violates unique constraint "idx_users_email"
+DETAIL:  Key (email)=(jonukas@gmail.com) already exists.
+
+-- ta pati prekė parduodama antrą kartą
+INSERT INTO order_items (order_id, item_id, sold_price)
+VALUES (2, 1, 340.00);
+psql:06_tests.sql:66: ERROR:  Item 1 is already sold
+CONTEXT:  PL/pgSQL function check_item_status_and_if_available_change_to_sold() line 16 at RAISE
+
+-- užsakymui rašomas antras atsiliepimas
+INSERT INTO reviews (order_id, rating, comment) 
+VALUES (1, 1, 'I changed my mind, this item is the worst thing I ever bought, i need a refund ASAP!!!');
+psql:06_tests.sql:70: ERROR:  duplicate key value violates unique constraint "reviews_order_id_key"
+DETAIL:  Key (order_id)=(1) already exists.
+
+-- FK testai
+
+-- neegzistuojantis pardavėjas
+INSERT INTO items (seller_id, category_id, title, price, status, condition) 
+VALUES (999, 1, 'kazkas', 2.49, 'available', 'new');
+psql:06_tests.sql:77: ERROR:  insert or update on table "items" violates foreign key constraint "items_seller_id_fkey"
+DETAIL:  Key (seller_id)=(999) is not present in table "users".
+
+-- trinamas vartotojas, kuris turi užsakymą (orders.buyer_id ON DELETE RESTRICT)
+BEGIN;
+BEGIN
+DELETE FROM users WHERE user_id = 3;
+psql:06_tests.sql:81: ERROR:  update or delete on table "users" violates foreign key constraint "orders_buyer_id_fkey" on table "orders"
+DETAIL:  Key (user_id)=(3) is still referenced from table "orders".
+ROLLBACK;
+ROLLBACK
+
+-- trinama kategorija, kurioje yra prekių
+BEGIN;
+BEGIN
+DELETE FROM categories WHERE category_id = 1;
+psql:06_tests.sql:86: ERROR:  update or delete on table "categories" violates foreign key constraint "items_category_id_fkey" on table "items"
+DETAIL:  Key (category_id)=(1) is still referenced from table "items".
+ROLLBACK;
+ROLLBACK
+
+-- DEFAULT, IDENTITY, CASCADE
+
+-- DEFAULT: registration_date neįvedama, DB įrašo šiandienos datą
+BEGIN;
+BEGIN
+INSERT INTO users (username, email, city, street, postal_code) 
+VALUES ('naujas', 'naujas@gmail.com', 'Vilnius', 'Gatvė 1', 'LT-01100');     -- be registration_date
+INSERT 0 1
+SELECT username, registration_date FROM users WHERE username = 'naujas';
+ username | registration_date 
+----------+-------------------
+ naujas   | 2026-12-20
+(1 row)
+
+ROLLBACK;
+ROLLBACK
+
+-- įterpiamas vartotojas ir jam suteikiamas ID
+INSERT INTO users (user_id, username, email, city, street, postal_code)
+VALUES (100,'kazkas', 'kebabababas@gmail.com', 'Vilnius', 'Gatvė 1', 'LT-01100');
+psql:06_tests.sql:101: ERROR:  cannot insert a non-DEFAULT value into column "user_id"
+DETAIL:  Column "user_id" is an identity column defined as GENERATED ALWAYS.
+HINT:  Use OVERRIDING SYSTEM VALUE to override.
+-- CASCADE: ištrynus prekę, automatiškai dingsta jos nuotraukos ir favorites įrašai
+BEGIN;
+BEGIN
+SELECT * FROM item_images WHERE item_id = 5;
+ image_id | item_id |                image_url                 
+----------+---------+------------------------------------------
+        7 |       5 | https://img.example.com/items/5_main.jpg
+(1 row)
+
+SELECT * FROM favorites   WHERE item_id = 5;
+ user_id | item_id |          added_at          
+---------+---------+----------------------------
+       3 |       5 | 2026-12-20 13:43:29.338822
+(1 row)
+
+DELETE FROM items WHERE item_id = 5;
+DELETE 1
+SELECT * FROM item_images WHERE item_id = 5;
+ image_id | item_id | image_url 
+----------+---------+-----------
+(0 rows)
+
+SELECT * FROM favorites   WHERE item_id = 5;
+ user_id | item_id | added_at 
+---------+---------+----------
+(0 rows)
+
+ROLLBACK;
+ROLLBACK
+-- Trigeriu testai
+-- pardavėjas perka savo prekę
+INSERT INTO order_items (order_id, item_id, sold_price)
+VALUES (3, 5, 75.00);
+psql:06_tests.sql:117: ERROR:  User 2 cannot buy their own item 5
+CONTEXT:  PL/pgSQL function check_user_does_not_buy_from_themselves() line 15 at RAISE
+-- kitas vartotojas perka prekę
+BEGIN;
+BEGIN
+INSERT INTO order_items (order_id, item_id, sold_price)
+VALUES (1, 5, 75.00);
+INSERT 0 1
+ROLLBACK;
+ROLLBACK
+-- zmogus perka preke, kuri yra rezervuota kito zmogaus
+INSERT INTO order_items (order_id, item_id, sold_price)
+VALUES (1, 6, 75.00);
+psql:06_tests.sql:127: ERROR:  Item 6 reserved for another user
+CONTEXT:  PL/pgSQL function check_item_status_and_if_available_change_to_sold() line 20 at RAISE
+-- bandoma pakeisti prekes id
+BEGIN;
+BEGIN
+UPDATE order_items
+SET item_id = 7
+WHERE order_id = 4;
+psql:06_tests.sql:133: ERROR:  Items in an existing order cannot be moved or replaced (item 8, order 4)
+CONTEXT:  PL/pgSQL function prevent_item_change_in_order() line 4 at RAISE
+ROLLBACK;
+ROLLBACK
+-- bandoma perkelti prekę į kitą užsakymą
+UPDATE order_items
+SET order_id = 3
+WHERE item_id = 4;
+psql:06_tests.sql:139: ERROR:  Items in an existing order cannot be moved or replaced (item 4, order 2)
+CONTEXT:  PL/pgSQL function prevent_item_change_in_order() line 4 at RAISE
+-- zmogus perka prekę, kuri yra jo paties rezervuota
+BEGIN;
+BEGIN
+SELECT item_id, status, reserved_by
+FROM items
+WHERE item_id = 6;
+ item_id |  status  | reserved_by 
+---------+----------+-------------
+       6 | reserved |           4
+(1 row)
+
+INSERT INTO order_items (order_id, item_id, sold_price)
+VALUES (2, 6, 75.00);
+INSERT 0 1
+SELECT item_id, status, reserved_by
+FROM items
+WHERE item_id = 6;
+ item_id | status | reserved_by 
+---------+--------+-------------
+       6 | sold   |            
+(1 row)
+
+ROLLBACK;
+ROLLBACK
+-- zmogus perka prekę, kuri niekieno nerezervuota
+BEGIN;
+BEGIN
+SELECT item_id, status, reserved_by
+FROM items
+WHERE item_id = 7;
+ item_id |  status   | reserved_by 
+---------+-----------+-------------
+       7 | available |            
+(1 row)
+
+INSERT INTO order_items (order_id, item_id, sold_price)
+VALUES (2, 7, 75.00);
+INSERT 0 1
+SELECT item_id, status, reserved_by
+FROM items
+WHERE item_id = 7;
+ item_id | status | reserved_by 
+---------+--------+-------------
+       7 | sold   |            
+(1 row)
+
+ROLLBACK;
+ROLLBACK
+-- user_id generuojamas automatiškai (GENERATED ALWAYS), todėl jo pakeisti negalima
+-- (tikimasi: column "user_id" can only be updated to DEFAULT)
+BEGIN;
+BEGIN
+UPDATE users
+SET user_id = 7
+WHERE user_id = 1;
+psql:06_tests.sql:170: ERROR:  column "user_id" can only be updated to DEFAULT
+DETAIL:  Column "user_id" is an identity column defined as GENERATED ALWAYS.
+ROLLBACK;
+ROLLBACK
+-- kiekvienas atsiliepimas skaičiuojamas vieną kartą
+BEGIN;
+BEGIN
+INSERT INTO order_items (order_id, item_id, sold_price) 
+VALUES (2, 7, 70.00);  
+INSERT 0 1
+INSERT INTO order_items (order_id, item_id, sold_price)
+VALUES (1, 5, 45.00);
+INSERT 0 1
+SELECT * FROM v_seller_ratings WHERE user_id = 2;
+ user_id | seller_username | total_reviews | average_rating 
+---------+-----------------+---------------+----------------
+       2 | anastazija_ana  |             2 |           4.50
+(1 row)
+
+ROLLBACK;
+ROLLBACK
+-- set_sold_price: į užsakymą įdedama prekė be kainos, kaina paimama iš items (tikimasi 70.00)
+BEGIN;
+BEGIN
+INSERT INTO order_items (order_id, item_id)
+VALUES (1, 7);
+INSERT 0 1
+SELECT * FROM order_items WHERE item_id = 7;
+ order_id | item_id | sold_price 
+----------+---------+------------
+        1 |       7 |      70.00
+(1 row)
+
+ROLLBACK;
+ROLLBACK
+-- set_sold_price: neegzistuojanti prekė (tikimasi: Item 999 not found)
+INSERT INTO order_items (order_id, item_id) VALUES (1, 999);
+psql:06_tests.sql:190: ERROR:  Item 999 not found
+CONTEXT:  PL/pgSQL function set_sold_price() line 10 at RAISE
+-- update_order_total: sukuriamas naujas užsakymas, total_amount = prekės kaina + pristatymas (tikimasi 72.99)
+BEGIN;
+BEGIN
+INSERT INTO orders (buyer_id, shipping_method_id)
+VALUES (3, 1);
+INSERT 0 1
+INSERT INTO order_items (order_id, item_id)
+VALUES ((SELECT MAX(order_id) FROM orders), 7);
+INSERT 0 1
+SELECT order_id, total_amount FROM orders WHERE order_id = (SELECT MAX(order_id) FROM orders); 
+ order_id | total_amount 
+----------+--------------
+       11 |        72.99
+(1 row)
+
+ROLLBACK;
+ROLLBACK
