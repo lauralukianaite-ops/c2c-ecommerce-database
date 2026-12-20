@@ -45,9 +45,10 @@ public class OrderService {
             }
 
             // Insert item into the order
-            String insertItem = "INSERT INTO order_items (order_id, item_id) VALUES (" + orderId + ", ?)";
+            String insertItem = "INSERT INTO order_items (order_id, item_id) VALUES (?, ?)";
             try (PreparedStatement statement = connection.prepareStatement(insertItem)) {
-                statement.setInt(1, itemId);
+                statement.setInt(1, orderId);
+                statement.setInt(2, itemId);
                 statement.executeUpdate();
             }
 

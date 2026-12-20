@@ -110,18 +110,26 @@ EXECUTE FUNCTION set_sold_price();
 
 CREATE OR REPLACE FUNCTION update_order_total ()
 RETURNS TRIGGER AS $$
+DECLARE
+    v_order_id INT;
 BEGIN
+    IF TG_OP = 'DELETE' THEN
+        v_order_id := OLD.order_id;
+    ELSE
+        v_order_id := NEW.order_id;
+    END IF;
+
     UPDATE orders
     SET total_amount =
-        (SELECT SUM(sold_price) FROM order_items WHERE order_id = NEW.order_id)
+          COALESCE((SELECT SUM(sold_price) FROM order_items WHERE order_id = v_order_id), 0)
         + (SELECT price FROM shipping_methods s WHERE s.shipping_method_id = orders.shipping_method_id)
-    WHERE order_id = NEW.order_id;
+    WHERE order_id = v_order_id;
 
     RETURN NULL;
 END;
 $$ LANGUAGE plpgsql;
 
 CREATE TRIGGER trg_update_order_total
-AFTER INSERT ON order_items
+AFTER INSERT OR DELETE OR UPDATE OF sold_price ON order_items
 FOR EACH ROW
-EXECUTE FUNCTION update_order_total ();
+EXECUTE FUNCTION update_order_total();

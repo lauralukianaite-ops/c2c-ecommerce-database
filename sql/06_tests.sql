@@ -170,12 +170,12 @@ SET user_id = 7
 WHERE user_id = 1;
 ROLLBACK;
 
--- kiekvienas atsiliepimas skaičiuojamas vieną kartą
+-- kiekvienas atsiliepimas skaičiuojamas vieną kartą:
+-- užsakyme 2 bus dvi anos prekės, bet jo atsiliepimas turi būti suskaičiuotas tik kartą
+-- tikimasi: total_reviews = 1, average_rating = 4.00
 BEGIN;
-INSERT INTO order_items (order_id, item_id, sold_price) 
-VALUES (2, 7, 70.00);  
-INSERT INTO order_items (order_id, item_id, sold_price)
-VALUES (1, 5, 45.00);
+INSERT INTO order_items (order_id, item_id) 
+VALUES (2, 7);
 SELECT * FROM v_seller_ratings WHERE user_id = 2;
 ROLLBACK;
 
@@ -196,4 +196,10 @@ VALUES (3, 1);
 INSERT INTO order_items (order_id, item_id)
 VALUES ((SELECT MAX(order_id) FROM orders), 7);
 SELECT order_id, total_amount FROM orders WHERE order_id = (SELECT MAX(order_id) FROM orders); 
+ROLLBACK;
+
+-- update_order_total: iš užsakymo 1 pašalinama viena prekė (tikimasi 342.99 = 340.00 + 2.99)
+BEGIN;
+DELETE FROM order_items WHERE order_id = 1 AND item_id = 2;
+SELECT order_id, total_amount FROM orders WHERE order_id = 1;
 ROLLBACK;
