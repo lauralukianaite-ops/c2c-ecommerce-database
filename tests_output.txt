@@ -140,7 +140,7 @@ SELECT * FROM item_images WHERE item_id = 5;
 SELECT * FROM favorites   WHERE item_id = 5;
  user_id | item_id |          added_at          
 ---------+---------+----------------------------
-       3 |       5 | 2026-12-20 15:22:53.612594
+       3 |       5 | 2026-12-20 15:55:27.442971
 (1 row)
 
 DELETE FROM items WHERE item_id = 5;
@@ -166,8 +166,8 @@ CONTEXT:  PL/pgSQL function check_user_does_not_buy_from_themselves() line 15 at
 -- kitas vartotojas perka prekę
 BEGIN;
 BEGIN
-INSERT INTO order_items (order_id, item_id, sold_price)
-VALUES (1, 5, 75.00);
+INSERT INTO order_items (order_id, item_id)
+VALUES (2, 5);
 INSERT 0 1
 ROLLBACK;
 ROLLBACK
@@ -271,12 +271,12 @@ ROLLBACK
 BEGIN;
 BEGIN
 INSERT INTO order_items (order_id, item_id)
-VALUES (1, 7);
+VALUES (2, 7);
 INSERT 0 1
 SELECT * FROM order_items WHERE item_id = 7;
  order_id | item_id | sold_price 
 ----------+---------+------------
-        1 |       7 |      70.00
+        2 |       7 |      70.00
 (1 row)
 
 ROLLBACK;
@@ -315,3 +315,8 @@ SELECT order_id, total_amount FROM orders WHERE order_id = 1;
 
 ROLLBACK;
 ROLLBACK
+-- check_single_seller_per_order: anos prekė dedama į užsakymą su jono prekėmis
+-- (tikimasi: Order 1 already contains items from another seller)
+INSERT INTO order_items (order_id, item_id) VALUES (1, 5);
+psql:06_tests.sql:209: ERROR:  Order 1 already contains items from another seller
+CONTEXT:  PL/pgSQL function check_single_seller_per_order() line 18 at RAISE

@@ -118,8 +118,8 @@ VALUES (3, 5, 75.00);
 
 -- kitas vartotojas perka prekę
 BEGIN;
-INSERT INTO order_items (order_id, item_id, sold_price)
-VALUES (1, 5, 75.00);
+INSERT INTO order_items (order_id, item_id)
+VALUES (2, 5);
 ROLLBACK;
 
 -- zmogus perka preke, kuri yra rezervuota kito zmogaus
@@ -182,7 +182,7 @@ ROLLBACK;
 -- set_sold_price: į užsakymą įdedama prekė be kainos, kaina paimama iš items (tikimasi 70.00)
 BEGIN;
 INSERT INTO order_items (order_id, item_id)
-VALUES (1, 7);
+VALUES (2, 7);
 SELECT * FROM order_items WHERE item_id = 7;
 ROLLBACK;
 
