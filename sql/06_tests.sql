@@ -203,3 +203,7 @@ BEGIN;
 DELETE FROM order_items WHERE order_id = 1 AND item_id = 2;
 SELECT order_id, total_amount FROM orders WHERE order_id = 1;
 ROLLBACK;
+
+-- check_single_seller_per_order: anos prekė dedama į užsakymą su jono prekėmis
+-- (tikimasi: Order 1 already contains items from another seller)
+INSERT INTO order_items (order_id, item_id) VALUES (1, 5);

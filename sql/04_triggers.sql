@@ -133,3 +133,34 @@ CREATE TRIGGER trg_update_order_total
 AFTER INSERT OR DELETE OR UPDATE OF sold_price ON order_items
 FOR EACH ROW
 EXECUTE FUNCTION update_order_total();
+
+
+CREATE OR REPLACE FUNCTION check_single_seller_per_order()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_new_seller INT;
+BEGIN
+    -- naujos prekės pardavėjas
+    SELECT seller_id INTO v_new_seller
+    FROM items
+    WHERE item_id = NEW.item_id;
+
+    -- ar užsakyme jau yra kito pardavėjo prekė
+    IF EXISTS (
+        SELECT 1
+        FROM order_items oi
+        JOIN items i ON i.item_id = oi.item_id
+        WHERE oi.order_id = NEW.order_id
+          AND i.seller_id <> v_new_seller
+    ) THEN
+        RAISE EXCEPTION 'Order % already contains items from another seller', NEW.order_id;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_single_seller_per_order
+BEFORE INSERT ON order_items
+FOR EACH ROW
+EXECUTE FUNCTION check_single_seller_per_order();
