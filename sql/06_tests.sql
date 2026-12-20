@@ -162,6 +162,8 @@ FROM items
 WHERE item_id = 7;
 ROLLBACK;
 
+-- user_id generuojamas automatiškai (GENERATED ALWAYS), todėl jo pakeisti negalima
+-- (tikimasi: column "user_id" can only be updated to DEFAULT)
 BEGIN;
 UPDATE users
 SET user_id = 7
