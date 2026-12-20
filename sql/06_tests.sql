@@ -197,3 +197,9 @@ INSERT INTO order_items (order_id, item_id)
 VALUES ((SELECT MAX(order_id) FROM orders), 7);
 SELECT order_id, total_amount FROM orders WHERE order_id = (SELECT MAX(order_id) FROM orders); 
 ROLLBACK;
+
+-- update_order_total: iš užsakymo 1 pašalinama viena prekė (tikimasi 342.99 = 340.00 + 2.99)
+BEGIN;
+DELETE FROM order_items WHERE order_id = 1 AND item_id = 2;
+SELECT order_id, total_amount FROM orders WHERE order_id = 1;
+ROLLBACK;
