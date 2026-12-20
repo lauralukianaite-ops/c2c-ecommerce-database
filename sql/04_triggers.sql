@@ -66,9 +66,9 @@ EXECUTE FUNCTION check_item_status_and_if_available_change_to_sold();
 CREATE OR REPLACE FUNCTION prevent_item_change_in_order()
 RETURNS TRIGGER AS $$
 BEGIN
-    IF NEW.item_id <> OLD.item_id THEN
-        RAISE EXCEPTION 'Cannot change item % with item % in order %',
-            OLD.item_id, NEW.item_id, OLD.order_id;
+    IF NEW.item_id <> OLD.item_id OR NEW.order_id <> OLD.order_id THEN
+        RAISE EXCEPTION 'Items in an existing order cannot be moved or replaced (item %, order %)',
+            OLD.item_id, OLD.order_id;
     END IF;
     
     RETURN NEW;
@@ -76,7 +76,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 CREATE TRIGGER trg_no_item_change
-BEFORE UPDATE OF item_id ON order_items
+BEFORE UPDATE OF item_id, order_id ON order_items
 FOR EACH ROW
 EXECUTE FUNCTION prevent_item_change_in_order();
 

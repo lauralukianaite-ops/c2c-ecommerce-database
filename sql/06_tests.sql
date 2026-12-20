@@ -133,7 +133,7 @@ SET item_id = 7
 WHERE order_id = 4;
 ROLLBACK;
 
--- dedama preke i savo savininko orderi
+-- bandoma perkelti prekę į kitą užsakymą
 UPDATE order_items
 SET order_id = 3
 WHERE item_id = 4;
