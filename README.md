@@ -15,9 +15,6 @@ and cancelling an order.
 ## Project structure
 
 ```
-├── docs/
-│   ├── ERdiagram.drawio.svg      # ER model (Chen notation)
-│   └── DBschema.drawio.svg       # relational schema
 ├── sql/
 │   ├── 01_tables.sql             # tables and integrity constraints
 │   ├── 02_indexes.sql            # indexes
@@ -26,13 +23,16 @@ and cancelling an order.
 │   ├── 05_test_data.sql          # sample data + materialized view refresh
 │   ├── 06_tests.sql              # integrity tests
 │   └── 99_drop.sql               # drops all objects
-└── app/
-    ├── Marketplace.java          # entry point, console menu
-    ├── Database.java             # driver loading and connection
-    ├── Lookups.java              # lists shown before entering an ID
-    ├── ItemService.java          # item actions
-    ├── OrderService.java         # order actions (transactions)
-    └── runMarketplace.sh         # compile and run
+├── app/
+│   ├── Marketplace.java          # entry point, console menu
+│   ├── Database.java             # driver loading and connection
+│   ├── Lookups.java              # lists shown before entering an ID
+│   ├── ItemService.java          # item actions
+│   ├── OrderService.java         # order actions (transactions)
+│   └── runMarketplace.sh         # compile and run
+├── tests_output.txt
+├── ERdiagram.drawio.svg      # ER model (Chen notation)
+└── DBschema.drawio.svg       # relational schema
 
 ```
 
