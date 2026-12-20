@@ -38,7 +38,7 @@ and cancelling an order.
 
 ## Part 1 — ER model & relational schema
 
-![ER diagram](docs/ERdiagram.drawio.svg)
+![ER diagram](ERdiagram.drawio.svg)
 
 **Entities:** User, Item, Category, Order, Shipping method, Review
 
@@ -55,7 +55,7 @@ and cancelling an order.
 
 Special attributes: composite `address`, multivalued `images`, derived `total_amount`.
 
-![Relational schema](docs/DBschema.drawio.svg)
+![Relational schema](DBschema.drawio.svg)
 
 The ER model maps to **9 tables in 4NF**: 1:N relationships become foreign keys,
 the N:M relationship becomes the junction table `favorites`, the multivalued
